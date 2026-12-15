@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="回神" />
+  <meta name="theme-color" content="#0b0d13" />
+  <title>回神 SnapBack · Gemini 专注与练琴工坊</title>
+  <style>
+    :root {
+      --bg: #0B0D13;
+      --bg-elevated: rgba(21, 24, 34, 0.80);
+      --bg-card: rgba(24, 28, 40, 0.76);
+      --bg-subtle: rgba(255, 255, 255, 0.055);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --ink: #F2F4F8;
+      --ink-muted: #9BA3B4;
+      --ink-faint: #677084;
+      --g-blue: #4E8EF7;
+      --g-indigo: #8468FF;
+      --g-violet: #C58AF9;
+      --g-coral: #F28B82;
+      --g-mint: #5AD7B2;
+      --g-amber: #F5B959;
+      --gemini-grad: linear-gradient(135deg, #4E8EF7 0%, #8468FF 48%, #C58AF9 78%, #F28B82 100%);
+      --gemini-soft: linear-gradient(135deg, rgba(78,142,247,0.16), rgba(132,104,255,0.15), rgba(197,138,249,0.14));
+      --ring-track: rgba(255, 255, 255, 0.08);
+    }
+
+    html.light {
+      --bg: #F3F5FA;
+      --bg-elevated: rgba(255, 255, 255, 0.88);
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-subtle: rgba(20, 26, 44, 0.045);
+      --border: rgba(20, 26, 44, 0.09);
+      --border-strong: rgba(20, 26, 44, 0.18);
+      --ink: #131722;
+      --ink-muted: #555E72;
+      --ink-faint: #848DA3;
+      --ring-track: rgba(20, 26, 44, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease, filter 0.6s linear;
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .aurora-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .aurora-blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.27; transition: background 0.8s ease, opacity 0.8s ease; }
+    html.light .aurora-blob { opacity: 0.16; }
+    .blob-1 { width: 440px; height: 440px; top: -140px; left: -100px; background: radial-gradient(circle, #4E8EF7, transparent 70%); animation: floatA 16s ease-in-out infinite; }
+    .blob-2 { width: 460px; height: 460px; top: 10%; right: -140px; background: radial-gradient(circle, #9B6BFF, transparent 70%); animation: floatB 20s ease-in-out infinite; }
+    .blob-3 { width: 380px; height: 380px; bottom: -120px; left: 25%; background: radial-gradient(circle, #F28B82, transparent 70%); opacity: 0.15; animation: floatA 18s ease-in-out infinite reverse; }
+    body.state-focus .blob-1 { background: radial-gradient(circle, #4E8EF7, transparent 70%); opacity: 0.34; }
+    body.state-focus .blob-2 { background: radial-gradient(circle, #5AD7B2, transparent 70%); opacity: 0.24; }
+    body.state-alert .blob-1 { background: radial-gradient(circle, #C58AF9, transparent 70%); opacity: 0.38; }
+    body.state-alert .blob-2 { background: radial-gradient(circle, #F28B82, transparent 70%); opacity: 0.36; }
+    @keyframes floatA { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(28px, 22px) scale(1.07); } }
+    @keyframes floatB { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-26px, 30px) scale(1.05); } }
+
+    .app-shell { position: relative; z-index: 1; }
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+
+    /* Live Pill */
+    .live-pill-wrap { display: flex; justify-content: center; padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 7px 14px 7px 10px; border-radius: 999px;
+      background: rgba(12, 14, 22, 0.92); color: #F2F4F8;
+      border: 1px solid rgba(132, 104, 255, 0.42);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      font-size: 12px; backdrop-filter: blur(18px); cursor: pointer;
+    }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--g-mint); box-shadow: 0 0 10px var(--g-mint); animation: pulseDot 2s ease-in-out infinite; }
+    @keyframes pulseDot { 0%, 100% { opacity: 0.6; transform: scale(0.9); } 50% { opacity: 1; transform: scale(1.2); } }
+
+    /* Header */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      padding-top: env(safe-area-inset-top);
+      background: var(--bg-elevated); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner { height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .brand-spark {
+      width: 30px; height: 30px; border-radius: 10px; background: var(--gemini-grad);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(132, 104, 255, 0.35);
+    }
+    .brand-title {
+      font-size: 15px; font-weight: 600; letter-spacing: -0.01em;
+      background: var(--gemini-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand-tag { font-size: 11px; color: var(--ink-faint); display: none; }
+    @media (min-width: 680px) { .brand-tag { display: inline; } }
+
+    .nav-bar {
+      display: flex; align-items: center; gap: 2px; padding: 4px;
+      border-radius: 13px; background: var(--bg-subtle); border: 1px solid var(--border);
+      overflow-x: auto; max-width: 100%;
+    }
+    .nav-tab {
+      border: none; background: transparent; color: var(--ink-muted);
+      font-size: 12px; font-weight: 500; padding: 6px 10px; border-radius: 9px;
+      cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    @media (min-width: 520px) { .nav-tab { font-size: 13px; padding: 6px 12px; } }
+    .nav-tab.active { background: var(--bg-card); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+
+    .badge-num { background: var(--gemini-grad); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--ink);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--border-strong); }
+
+    main { padding: 18px 0 36px; }
+    .grid-main { display: grid; grid-template-columns: 1fr; gap: 18px; align-items: start; }
+    @media (min-width: 840px) { .grid-main { grid-template-columns: 7fr 5fr; gap: 22px; } }
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 720px) { .two-col { grid-template-columns: 1fr 1fr; } }
+
+    .card {
+      background: var(--bg-card); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border); border-radius: 22px; padding: 20px;
+    }
+    .card-gemini {
+      background: var(--bg-card); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border-radius: 22px; padding: 18px;
+      border: 1px solid rgba(132, 104, 255, 0.30);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14);
+    }
+
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .wrap { flex-wrap: wrap; }
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+    .stack-md { display: flex; flex-direction: column; gap: 16px; }
+    .divider { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
+
+    /* Gemini Orb */
+    .gemini-orb-wrap { position: relative; width: 56px; height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .gemini-orb-wrap.lg { width: 76px; height: 76px; margin: 0 auto; }
+    .gemini-orb-glow { position: absolute; inset: -4px; border-radius: 50%; background: var(--gemini-grad); filter: blur(14px); opacity: 0.55; animation: orbBreathe 4.2s ease-in-out infinite; }
+    .gemini-orb-core {
+      position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 50%;
+      background: radial-gradient(circle at 30% 28%, rgba(255,255,255,0.35), rgba(78,142,247,0.35) 35%, rgba(132,104,255,0.65) 70%, rgba(18,21,34,0.95) 100%);
+      border: 1px solid rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center;
+    }
+    .gemini-star { animation: starFloat 6s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255,255,255,0.75)); }
+    .gemini-orb-wrap.alert .gemini-orb-glow { background: linear-gradient(135deg, #C58AF9, #F28B82, #F5B959); opacity: 0.78; animation: orbBreathe 1.8s ease-in-out infinite; }
+    .gemini-orb-wrap.calm .gemini-orb-glow { background: linear-gradient(135deg, #4E8EF7, #5AD7B2); opacity: 0.62; }
+    @keyframes orbBreathe { 0%, 100% { transform: scale(0.94); opacity: 0.45; } 50% { transform: scale(1.1); opacity: 0.78; } }
+    @keyframes starFloat { 0%, 100% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(12deg) scale(1.08); } }
+
+    input[type="text"], textarea, select {
+      width: 100%; padding: 10px 13px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg-subtle);
+      color: var(--ink); font-size: 14px; font-family: inherit; outline: none;
+    }
+    input[type="text"]:focus, textarea:focus { border-color: var(--g-blue); }
+    button { font-family: inherit; }
+
+    .btn {
+      border-radius: 13px; padding: 11px 16px; font-size: 14px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: transform 0.12s ease, opacity 0.18s ease; border: 1px solid transparent;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: 10px; }
+    .btn-block { width: 100%; }
+    .btn-gemini { background: var(--gemini-grad); color: #fff; box-shadow: 0 6px 22px rgba(78, 142, 247, 0.28); }
+    .btn-coral { background: linear-gradient(135deg, rgba(242,139,130,0.22), rgba(197,138,249,0.22)); color: #F7ABA4; border: 1px solid rgba(242, 139, 130, 0.36); }
+    html.light .btn-coral { color: #C04439; }
+    .btn-mint { background: linear-gradient(135deg, #329F80, #4E8EF7); color: #fff; }
+    .btn-ghost { background: var(--bg-subtle); color: var(--ink); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--border-strong); }
+
+    .chip {
+      border: 1px solid var(--border); background: var(--bg-subtle); color: var(--ink-muted);
+      font-size: 12px; padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    }
+    .chip.active { background: var(--gemini-grad); color: #fff; border-color: transparent; font-weight: 500; }
+
+    .tag-pill {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(132, 104, 255, 0.16); color: var(--g-violet); white-space: nowrap;
+    }
+
+    /* Voice Mic */
+    .mic-btn {
+      width: 42px; height: 42px; border-radius: 12px;
+      border: 1px solid rgba(132, 104, 255, 0.38); background: var(--gemini-soft); color: var(--g-violet);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .mic-btn.recording { background: linear-gradient(135deg, #F28B82, #C58AF9); color: #fff; border-color: transparent; box-shadow: 0 0 20px rgba(242,139,130,0.55); animation: micPulse 1.2s ease-in-out infinite; }
+    @keyframes micPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+    .voice-wave { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
+    .voice-wave span { width: 3px; border-radius: 3px; background: var(--gemini-grad); animation: waveBar 0.7s ease-in-out infinite; }
+    .voice-wave span:nth-child(2) { animation-delay: 0.15s; }
+    .voice-wave span:nth-child(3) { animation-delay: 0.3s; }
+    .voice-wave span:nth-child(4) { animation-delay: 0.45s; }
+    @keyframes waveBar { 0%, 100% { height: 5px; } 50% { height: 15px; } }
+
+    /* Dial */
+    .dial-wrap { position: relative; width: 232px; height: 232px; margin: 8px auto; display: flex; align-items: center; justify-content: center; }
+    .dial-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 18px; }
+    .timer-big { font-size: 46px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; }
+
+    /* KPI */
+    .kpi-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .kpi-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 640px) { .kpi-4 { grid-template-columns: repeat(4, 1fr); } }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 12px; text-align: center; }
+
+    /* Toggle */
+    .toggle-track { width: 44px; height: 24px; border-radius: 999px; background: var(--border-strong); position: relative; cursor: pointer; flex-shrink: 0; }
+    .toggle-track.on { background: var(--gemini-grad); }
+    .toggle-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; position: absolute; top: 2px; left: 2px; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 0 1px 3px rgba(0,0,0,0.28); }
+    .toggle-track.on .toggle-thumb { transform: translateX(20px); }
+
+    /* Counter Pads */
+    .counter-hit-pad {
+      width: 100%; padding: 20px 14px; border-radius: 18px;
+      background: var(--gemini-soft); border: 1px solid rgba(132, 104, 255, 0.32);
+      color: var(--ink); cursor: pointer; text-align: center;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+      user-select: none; -webkit-user-select: none;
+    }
+    .counter-hit-pad:active { transform: scale(0.97); }
+    .counter-hit-pad.mint { background: linear-gradient(135deg, rgba(90,215,178,0.16), rgba(78,142,247,0.14)); border-color: rgba(90,215,178,0.38); }
+    .counter-num { font-size: 52px; font-weight: 700; line-height: 1.05; letter-spacing: -0.03em; }
+
+    /* Metronome Beat LEDs */
+    .beat-dots { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0; }
+    .beat-dot {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--bg-subtle); border: 1px solid var(--border-strong);
+      transition: transform 0.06s ease, background 0.06s ease, box-shadow 0.06s ease;
+    }
+    .beat-dot.accent-beat { width: 22px; height: 22px; }
+    .beat-dot.lit { background: var(--g-blue); box-shadow: 0 0 18px var(--g-blue); transform: scale(1.22); border-color: transparent; }
+    .beat-dot.accent-beat.lit { background: var(--g-coral); box-shadow: 0 0 22px var(--g-coral); transform: scale(1.32); }
+
+    /* Borrow & Modals */
+    #borrowBanner { position: sticky; top: 0; z-index: 42; background: rgba(18, 20, 30, 0.94); color: #F2F4F8; border-bottom: 1px solid rgba(245, 185, 89, 0.55); padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+    #borrowVignette { pointer-events: none; position: fixed; inset: 0; z-index: 45; opacity: 0; box-shadow: inset 0 0 130px rgba(0, 0, 0, 0.72); transition: opacity 0.5s ease; }
+    #borrowVignette.active { animation: vPulse 3s ease-in-out infinite; }
+    @keyframes vPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
+
+    .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(9, 11, 18, 0.84); backdrop-filter: blur(26px); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    .modal-box { width: 100%; max-width: 450px; background: var(--bg-card); border: 1px solid rgba(132, 104, 255, 0.35); border-radius: 24px; padding: 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.45); margin: auto; }
+    .hold-wrap { position: relative; width: 152px; height: 152px; margin: 8px auto; display: flex; align-items: center; justify-content: center; }
+    .hold-pad { position: absolute; inset: 16px; border-radius: 50%; background: var(--bg-elevated); border: 1px solid rgba(197, 138, 249, 0.38); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; user-select: none; touch-action: none; z-index: 3; color: var(--ink); }
+
+    .gemini-bubble { background: var(--gemini-soft); border: 1px solid rgba(132, 104, 255, 0.28); border-radius: 16px; padding: 13px 15px; font-size: 13px; line-height: 1.6; color: var(--ink); }
+    .heatmap-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    @media (min-width: 560px) { .heatmap-grid { grid-template-columns: repeat(8, 1fr); } }
+    .heat-cell { border-radius: 9px; padding: 7px 4px; text-align: center; border: 1px solid var(--border); }
+    .bar-track { width: 100%; height: 8px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    #toastBox { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 95; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: calc(100vw - 32px); }
+    .toast { background: rgba(18, 21, 32, 0.95); color: #F2F4F8; border: 1px solid rgba(132, 104, 255, 0.42); padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.32); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    body.desk-mode header, body.desk-mode .desk-hide { display: none !important; }
+    body.desk-mode main { max-width: 520px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  </style>
+</head>
+<body>
+  <div class="aurora-bg">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+  </div>
+  <div id="borrowVignette"></div>
+
+  <div class="app-shell">
+    <!-- Borrow Banner -->
+    <div id="borrowBanner" class="hidden">
+      <div class="container row-between wrap">
+        <div class="row">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--g-amber);display:inline-block;"></span>
+          <strong style="font-size:13px;">限时借用中</strong>
+          <span id="borrowReasonBadge" style="font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(245,185,89,0.18);color:var(--g-amber);">查资料</span>
+          <span id="borrowTimerText" class="mono" style="font-size:14px;font-weight:600;color:var(--g-amber);">02:00</span>
+        </div>
+        <div class="row">
+          <button id="previewGrayscaleBtn" type="button" class="btn btn-sm btn-ghost" style="color:#fff;">体验灰度降温</button>
+          <button id="returnEarlyBtn" type="button" class="btn btn-sm btn-mint">提前归还</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header>
+      <div class="container header-inner">
+        <div class="brand">
+          <div class="brand-spark">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="#FFFFFF">
+              <path d="M12 2C12.8 7.2 16.8 11.2 22 12C16.8 12.8 12.8 16.8 12 22C11.2 16.8 7.2 12.8 2 12C7.2 11.2 11.2 7.2 12 2Z"/>
+            </svg>
+          </div>
+          <span class="brand-title">回神 · Gemini</span>
+          <span class="brand-tag">专注与练琴工坊</span>
+        </div>
+
+        <nav class="nav-bar">
+          <button type="button" data-tab="focus" class="nav-tab active">专注台</button>
+          <button type="button" data-tab="piano" class="nav-tab">练琴工坊</button>
+          <button type="button" data-tab="inbox" class="nav-tab">
+            <span>闪念箱</span>
+            <span id="inboxCountBadge" class="badge-num mono hidden">0</span>
+          </button>
+          <button type="button" data-tab="analytics" class="nav-tab">复盘</button>
+        </nav>
+
+        <div class="row" style="gap:6px;">
+          <button id="audioQuickBtn" type="button" class="icon-btn" title="静音开关">
+            <svg id="audioIconOn" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+            <svg id="audioIconOff" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <button id="themeToggleBtn" type="button" class="icon-btn" title="切换极光暗/亮色">
+            <svg id="themeIconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            </svg>
+            <svg id="themeIconMoon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Activity Floating Pill -->
+    <div id="liveActivityPillWrap" class="live-pill-wrap hidden">
+      <div id="liveActivityPill" class="live-pill" title="点击返回专注台">
+        <span class="live-dot"></span>
+        <span style="opacity:0.85;">实时活动 · 锁屏持续计时</span>
+        <span id="livePillTimer" class="mono" style="font-weight:700;color:#8BB8FF;">25:00</span>
+        <span id="livePillTask" style="max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0.75;">专注练琴</span>
+      </div>
+    </div>
+
+    <main class="container">
+      <!-- ==================== TAB 1: FOCUS CONSOLE ==================== -->
+      <section id="tab-focus">
+        <div id="deskModeBar" class="hidden row-between" style="margin-bottom:14px;">
+          <span class="mono" style="font-size:11px;color:var(--ink-faint);">锁屏级托管时钟 · 时间戳精准校时</span>
+          <button id="exitDeskModeBtn" type="button" class="btn btn-sm btn-ghost">退出沉浸</button>
+        </div>
+
+        <!-- Random Practice Insight Banner (Shown on every app launch!) -->
+        <div class="card-gemini desk-hide" style="margin-bottom:16px;padding:14px 18px;">
+          <div class="row-between wrap" style="margin-bottom:6px;">
+            <div class="row" style="gap:7px;">
+              <span class="tag-pill" id="randomInsightTag">练琴感悟</span>
+              <span style="font-size:12px;color:var(--ink-faint);">随机抽取自你的个人经验库</span>
+            </div>
+            <div class="row" style="gap:6px;">
+              <button id="nextRandomInsightBtn" type="button" class="btn btn-sm btn-ghost" style="padding:4px 10px;">换一条</button>
+              <button id="jumpToPianoCoachBtn" type="button" class="btn btn-sm btn-ghost" style="padding:4px 10px;color:var(--g-violet);">遇到问题？问经验库 →</button>
+            </div>
+          </div>
+          <p id="randomInsightText" style="margin:0;font-size:14px;line-height:1.62;font-weight:500;color:var(--ink);"></p>
+        </div>
+
+        <div class="grid-main">
+          <!-- Left Primary Column -->
+          <div class="stack-md">
+            <!-- Gemini Interactive Companion Card -->
+            <div class="card-gemini desk-hide">
+              <div class="row" style="align-items:flex-start;gap:14px;">
+                <div id="mainGeminiOrb" class="gemini-orb-wrap">
+                  <div class="gemini-orb-glow"></div>
+                  <div class="gemini-orb-core">
+                    <svg class="gemini-star" width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF">
+                      <path d="M12 2C12.8 7.2 16.8 11.2 22 12C16.8 12.8 12.8 16.8 12 22C11.2 16.8 7.2 12.8 2 12C7.2 11.2 11.2 7.2 12 2Z"/>
+                    </svg>
+                  </div>
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div class="row-between" style="margin-bottom:4px;">
+                    <span style="font-size:13px;font-weight:600;background:var(--gemini-grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Gemini 专注伴侣</span>
+                    <span id="geminiMoodTag" class="mono" style="font-size:11px;color:var(--ink-faint);">在线陪伴</span>
+                  </div>
+                  <p id="geminiMainSpeech" style="margin:0;font-size:13px;line-height:1.58;color:var(--ink);">
+                    设好这一段要攻克的曲段或任务，把手机交给我托管。如果练一会儿手滑想摸手机，我会第一时间叫住你。
+                  </p>
+                  <div class="row wrap" style="margin-top:9px;gap:6px;">
+                    <button type="button" class="gemini-quick-ping chip">我有点静不下心</button>
+                    <button type="button" class="gemini-quick-ping chip">给我打个气</button>
+                    <button type="button" class="gemini-quick-ping chip">模拟“即将破功”互动</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Focus Dial Card -->
+            <div class="card">
+              <div class="desk-hide" style="margin-bottom:14px;">
+                <div style="font-size:12px;color:var(--ink-muted);margin-bottom:6px;font-weight:500;">此刻唯一要做的事</div>
+                <input id="taskInput" type="text" value="专注练琴 / 攻克难点" placeholder="输入当前专注锚点…" />
+                <div class="row wrap" style="margin-top:8px;gap:6px;">
+                  <button type="button" class="preset-task chip">专注练琴 / 攻克难点</button>
+                  <button type="button" class="preset-task chip">慢速精读与背谱</button>
+                  <button type="button" class="preset-task chip">深度写作 / 论文</button>
+                  <button type="button" class="preset-task chip">录音对比与复盘</button>
+                </div>
+              </div>
+
+              <div id="deskTaskDisplay" class="hidden" style="text-align:center;margin-bottom:10px;">
+                <div style="font-size:11px;color:var(--ink-faint);">当前锚点</div>
+                <div id="deskTaskText" style="font-size:18px;font-weight:600;margin-top:3px;">专注练琴 / 攻克难点</div>
+              </div>
+
+              <div class="dial-wrap">
+                <svg class="dial-svg" viewBox="0 0 240 240">
+                  <defs>
+                    <linearGradient id="geminiRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#4E8EF7" />
+                      <stop offset="50%" stop-color="#8468FF" />
+                      <stop offset="85%" stop-color="#C58AF9" />
+                      <stop offset="100%" stop-color="#F28B82" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="120" cy="120" r="108" fill="none" stroke="var(--ring-track)" stroke-width="2" stroke-dasharray="2 8"></circle>
+                  <circle cx="120" cy="120" r="96" fill="none" stroke="var(--ring-track)" stroke-width="8"></circle>
+                  <circle id="dialProgress" cx="120" cy="120" r="96" fill="none" stroke="url(#geminiRingGrad)" stroke-width="8" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" style="transition:stroke-dashoffset 0.4s linear;"></circle>
+                </svg>
+                <div class="dial-center">
+                  <div id="focusStatusPill" style="font-size:11px;padding:3px 10px;border-radius:999px;background:var(--bg-subtle);color:var(--ink-muted);margin-bottom:6px;">准备就绪</div>
+                  <div id="timerDisplay" class="timer-big mono">25:00</div>
+                  <div id="elapsedSubtext" class="mono" style="font-size:12px;color:var(--ink-faint);margin-top:6px;">目标 25 分钟 · 支持锁屏计时</div>
+                </div>
+              </div>
+
+              <div id="durationPicker" class="row wrap desk-hide" style="justify-content:center;margin:8px 0 16px;gap:6px;">
+                <button type="button" data-mins="15" class="dur-btn chip mono">15m</button>
+                <button type="button" data-mins="25" class="dur-btn chip active mono">25m</button>
+                <button type="button" data-mins="45" class="dur-btn chip mono">45m</button>
+                <button type="button" data-mins="60" class="dur-btn chip mono">60m</button>
+                <button type="button" data-mins="0" class="dur-btn chip">自由正计时</button>
+              </div>
+
+              <div class="stack-sm">
+                <div class="row">
+                  <button id="startPauseBtn" type="button" class="btn btn-gemini" style="flex:1;">
+                    <span id="startPauseLabel">▶ 开始专注托管</span>
+                  </button>
+                  <button id="finishResetBtn" type="button" class="btn btn-ghost hidden">结束本段</button>
+                  <button id="deskModeBtn" type="button" class="btn btn-ghost desk-hide" title="沉浸锁屏时钟" style="padding:11px 13px;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+                  </button>
+                </div>
+                <button id="triggerGateBtn" type="button" class="btn btn-coral btn-block">
+                  我忍不住想看手机了（呼叫 Gemini 拦住我）
+                </button>
+              </div>
+
+              <!-- Quick Voice + Text Thought Capture -->
+              <form id="quickThoughtForm" class="divider" style="margin-top:16px;">
+                <div class="row-between" style="margin-bottom:6px;">
+                  <span style="font-size:12px;color:var(--ink-muted);">闪念速记（按麦克风口述，别去搜手机）</span>
+                  <div id="mainVoiceStatus" class="hidden row" style="gap:6px;font-size:11px;color:var(--g-coral);">
+                    <div class="voice-wave"><span></span><span></span><span></span><span></span></div>
+                    <span>正在听你说…</span>
+                  </div>
+                </div>
+                <div class="row">
+                  <button id="mainMicBtn" type="button" class="mic-btn" title="语音输入闪念">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                  </button>
+                  <input id="quickThoughtInput" type="text" placeholder="按左边麦克风说话，或打字暂存念头…" />
+                  <button type="submit" class="btn btn-sm btn-ghost" style="flex-shrink:0;padding:11px 14px;">暂存</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Right Column -->
+          <div class="stack-md desk-hide">
+            <div class="kpi-3">
+              <div class="kpi-card">
+                <div style="font-size:11px;color:var(--ink-muted);">今日专注</div>
+                <div id="todayFocusMins" class="mono" style="font-size:21px;font-weight:600;margin-top:4px;">0m</div>
+              </div>
+              <div class="kpi-card">
+                <div style="font-size:11px;color:var(--ink-muted);">成功回神</div>
+                <div id="todayResisted" class="mono" style="font-size:21px;font-weight:600;margin-top:4px;color:var(--g-mint);">0</div>
+              </div>
+              <div class="kpi-card">
+                <div style="font-size:11px;color:var(--ink-muted);">闪念分流</div>
+                <div id="todayCaptured" class="mono" style="font-size:21px;font-weight:600;margin-top:4px;color:var(--g-violet);">0</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="row-between" style="margin-bottom:14px;">
+                <strong style="font-size:14px;">后台托管与拦截护栏</strong>
+                <span class="mono" style="font-size:11px;padding:2px 9px;border-radius:999px;background:rgba(90,215,178,0.14);color:var(--g-mint);">时间戳保活</span>
+              </div>
+              <div class="row-between" style="align-items:flex-start;">
+                <div>
+                  <div style="font-size:13px;font-weight:500;">锁屏 / 后台持续计时 & 锁屏控件</div>
+                  <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">绝对时间戳校时，黑屏锁屏零漂移</div>
+                </div>
+                <div id="toggleBgKeepAlive" class="toggle-track on" role="switch" aria-checked="true"><div class="toggle-thumb"></div></div>
+              </div>
+              <div class="row-between divider" style="align-items:flex-start;">
+                <div>
+                  <div style="font-size:13px;font-weight:500;">切屏 / 返回拦截</div>
+                  <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">专注中切出页面再回来，Gemini 立刻拦截</div>
+                </div>
+                <div id="toggleTabGuard" class="toggle-track on" role="switch" aria-checked="true"><div class="toggle-thumb"></div></div>
+              </div>
+              <div class="row-between divider" style="align-items:flex-start;">
+                <div>
+                  <div style="font-size:13px;font-weight:500;">拿起手机感应 <span style="font-size:10px;padding:1px 6px;border-radius:4px;background:var(--bg-subtle);color:var(--ink-muted);">陀螺仪</span></div>
+                  <div id="motionStatusDesc" style="font-size:12px;color:var(--ink-muted);margin-top:2px;">平放桌面后，拿起即唤醒 Gemini</div>
+                </div>
+                <div id="toggleMotionGuard" class="toggle-track" role="switch" aria-checked="false"><div class="toggle-thumb"></div></div>
+              </div>
+              <div class="row-between divider">
+                <div>
+                  <div style="font-size:13px;font-weight:500;">清醒长按时长</div>
+                  <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">打断自动拿手机的缓冲秒数</div>
+                </div>
+                <div class="row" style="gap:4px;background:var(--bg-subtle);padding:3px;border-radius:10px;">
+                  <button type="button" data-hold="3" class="hold-sec-btn btn-sm mono" style="border:none;background:transparent;cursor:pointer;border-radius:7px;">3s</button>
+                  <button type="button" data-hold="5" class="hold-sec-btn btn-sm mono" style="border:none;background:transparent;cursor:pointer;border-radius:7px;">5s</button>
+                  <button type="button" data-hold="8" class="hold-sec-btn btn-sm mono" style="border:none;background:transparent;cursor:pointer;border-radius:7px;">8s</button>
+                </div>
+              </div>
+              <div class="row-between divider">
+                <div>
+                  <div style="font-size:13px;font-weight:500;">破功前 Gemini 轻互动</div>
+                  <div style="font-size:12px;color:var(--ink-muted);margin-top:2px;">到达节点前主动稳住你</div>
+                </div>
+                <select id="nudgeMinuteSelect" class="mono" style="width:auto;padding:6px 10px;font-size:12px;">
+                  <option value="0">关闭</option><option value="10">第 10 分钟</option>
+                  <option value="15" selected>第 15 分钟</option><option value="18">第 18 分钟</option><option value="20">第 20 分钟</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="row-between" style="margin-bottom:12px;">
+                <strong style="font-size:14px;">环境声景（离线实时合成）</strong>
+                <span id="soundStatusLabel" style="font-size:12px;color:var(--ink-faint);">已静音</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+                <button type="button" data-sound="off" class="sound-btn chip active" style="text-align:center;">静音</button>
+                <button type="button" data-sound="brown" class="sound-btn chip" style="text-align:center;">暖棕噪</button>
+                <button type="button" data-sound="rain" class="sound-btn chip" style="text-align:center;">细雨声</button>
+                <button type="button" data-sound="drone" class="sound-btn chip" style="text-align:center;">极光频</button>
+              </div>
+              <div class="row" style="margin-top:12px;">
+                <span style="font-size:12px;color:var(--ink-muted);">音量</span>
+                <input id="volumeSlider" type="range" min="0" max="100" value="35" style="flex:1;" />
+                <span id="volumeLabel" class="mono" style="font-size:12px;color:var(--ink-muted);width:32px;text-align:right;">35%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: PIANO PRACTICE STUDIO (NEW!) ==================== -->
+      <section id="tab-piano" class="hidden stack-md">
+        <!-- Row 1: Dual Counter + Precision Metronome -->
+        <div class="two-col">
+          <!-- FEATURE 2: DUAL COUNTER -->
+          <div class="card stack-md">
+            <div class="row-between wrap">
+              <div>
+                <strong style="font-size:15px;">练琴计数器</strong>
+                <span style="font-size:11px;color:var(--ink-faint);margin-left:6px;">可单/双计数</span>
+              </div>
+              <div class="row" style="gap:4px;background:var(--bg-subtle);padding:3px;border-radius:10px;">
+                <button type="button" data-cmode="dual" class="cmode-btn btn-sm" style="border:none;cursor:pointer;border-radius:7px;">双计数</button>
+                <button type="button" data-cmode="single" class="cmode-btn btn-sm" style="border:none;cursor:pointer;border-radius:7px;">单计数</button>
+              </div>
+            </div>
+
+            <!-- Preset templates -->
+            <div class="row wrap" style="gap:6px;">
+              <button type="button" data-cpreset="total_streak" class="cpreset-btn chip">总遍数 + 连续全对</button>
+              <button type="button" data-cpreset="hands" class="cpreset-btn chip">左手 + 右手</button>
+              <button type="button" data-cpreset="slow_fast" class="cpreset-btn chip">慢练 + 原速</button>
+            </div>
+
+            <div id="countersGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <!-- Counter A -->
+              <div class="stack-sm">
+                <div class="row-between" style="gap:6px;">
+                  <input id="counterALabel" type="text" value="总遍数" style="padding:5px 8px;font-size:12px;font-weight:500;" />
+                  <select id="counterATarget" class="mono" style="width:auto;padding:5px 6px;font-size:11px;" title="目标次数">
+                    <option value="0">无上限</option><option value="5">目标 5</option><option value="10" selected>目标 10</option><option value="20">目标 20</option>
+                  </select>
+                </div>
+                <button id="counterAHit" type="button" class="counter-hit-pad">
+                  <div id="counterAVal" class="counter-num mono">0</div>
+                  <div id="counterASub" class="mono" style="font-size:11px;color:var(--ink-muted);margin-top:4px;">点此 +1（目标 10）</div>
+                </button>
+                <div class="row-between">
+                  <button id="counterAMinus" type="button" class="btn btn-sm btn-ghost" style="flex:1;">-1</button>
+                  <button id="counterAReset" type="button" class="btn btn-sm btn-ghost" style="flex:1;">归零</button>
+                </div>
+              </div>
+
+              <!-- Counter B -->
+              <div id="counterBWrap" class="stack-sm">
+                <div class="row-between" style="gap:6px;">
+                  <input id="counterBLabel" type="text" value="连续全对" style="padding:5px 8px;font-size:12px;font-weight:500;" />
+                  <select id="counterBTarget" class="mono" style="width:auto;padding:5px 6px;font-size:11px;" title="目标次数">
+                    <option value="0">无上限</option><option value="3">目标 3</option><option value="5" selected>目标 5</option><option value="10">目标 10</option>
+                  </select>
+                </div>
+                <button id="counterBHit" type="button" class="counter-hit-pad mint">
+                  <div id="counterBVal" class="counter-num mono" style="color:var(--g-mint);">0</div>
+                  <div id="counterBSub" class="mono" style="font-size:11px;color:var(--ink-muted);margin-top:4px;">点此 +1（目标 5）</div>
+                </button>
+                <div class="row-between">
+                  <button id="counterBMinus" type="button" class="btn btn-sm btn-ghost" style="flex:1;">-1</button>
+                  <button id="counterBReset" type="button" class="btn btn-sm btn-ghost" style="flex:1;">归零</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pro Pianist Quick Action: Slip resets Streak B while adding +1 to Total A -->
+            <button id="counterSlipBtn" type="button" class="btn btn-sm btn-coral btn-block">
+              刚才失误了（A 总遍数 +1，B 连续全对归零）
+            </button>
+          </div>
+
+          <!-- FEATURE 3: PRECISION METRONOME -->
+          <div class="card stack-md">
+            <div class="row-between">
+              <div>
+                <strong style="font-size:15px;">高精度节拍器</strong>
+                <span style="font-size:11px;color:var(--ink-faint);margin-left:6px;">节奏第一位</span>
+              </div>
+              <select id="metroToneSelect" style="width:auto;padding:5px 9px;font-size:12px;">
+                <option value="wood">机械木摆 (Wittner)</option>
+                <option value="click">实木梆子</option>
+                <option value="soft">钢琴伴奏铃</option>
+              </select>
+            </div>
+
+            <!-- BPM Display & Fine Tune -->
+            <div style="text-align:center;">
+              <div class="row" style="justify-content:center;gap:10px;">
+                <button id="bpmMinus5" type="button" class="btn btn-sm btn-ghost mono">-5</button>
+                <button id="bpmMinus1" type="button" class="btn btn-sm btn-ghost mono">-1</button>
+                <div style="min-width:96px;">
+                  <div id="bpmDisplay" class="mono" style="font-size:44px;font-weight:700;line-height:1;background:var(--gemini-grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">72</div>
+                  <div id="bpmMarking" style="font-size:11px;color:var(--ink-faint);margin-top:2px;">Adagio / 慢练</div>
+                </div>
+                <button id="bpmPlus1" type="button" class="btn btn-sm btn-ghost mono">+1</button>
+                <button id="bpmPlus5" type="button" class="btn btn-sm btn-ghost mono">+5</button>
+              </div>
+              <input id="bpmSlider" type="range" min="30" max="240" value="72" style="width:100%;margin-top:12px;" />
+            </div>
+
+            <!-- Visual Beat LEDs -->
+            <div id="beatDotsRow" class="beat-dots"></div>
+
+            <!-- Time Sig & Subdivision -->
+            <div class="row-between wrap" style="gap:8px;">
+              <div class="row" style="gap:5px;">
+                <span style="font-size:12px;color:var(--ink-muted);">拍号</span>
+                <select id="metroBeatsSelect" class="mono" style="width:auto;padding:5px 8px;font-size:12px;">
+                  <option value="1">无重音</option>
+                  <option value="2">2/4</option>
+                  <option value="3">3/4</option>
+                  <option value="4" selected>4/4</option>
+                  <option value="6">6/8</option>
+                </select>
+              </div>
+              <div class="row" style="gap:5px;">
+                <span style="font-size:12px;color:var(--ink-muted);">细分</span>
+                <select id="metroSubSelect" style="width:auto;padding:5px 8px;font-size:12px;">
+                  <option value="1" selected>四分 (1)</option>
+                  <option value="2">八分 (2)</option>
+                  <option value="3">三连音 (3)</option>
+                  <option value="4">十六分 (4)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Start/Stop + Tap Tempo -->
+            <div class="row">
+              <button id="metroToggleBtn" type="button" class="btn btn-gemini" style="flex:1;">▶ 开启节拍器</button>
+              <button id="metroTapBtn" type="button" class="btn btn-ghost">测速点拍 Tap</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- FEATURE 1: PROBLEM DIAGNOSTIC COACH (MATCHES USER'S OWN INSIGHT LIBRARY) -->
+        <div class="card-gemini stack-md">
+          <div class="row-between wrap">
+            <div class="row" style="gap:10px;">
+              <div class="gemini-orb-wrap" style="width:42px;height:42px;">
+                <div class="gemini-orb-glow"></div>
+                <div class="gemini-orb-core">
+                  <svg class="gemini-star" width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 2C12.8 7.2 16.8 11.2 22 12C16.8 12.8 12.8 16.8 12 22C11.2 16.8 7.2 12.8 2 12C7.2 11.2 11.2 7.2 12 2Z"/></svg>
+                </div>
+              </div>
+              <div>
+                <strong style="font-size:15px;">练琴问题诊断 · 调取你的历史感悟</strong>
+                <div style="font-size:12px;color:var(--ink-muted);">把刚才练琴卡住的问题说出来或写出来，立刻匹配你之前总结的经验</div>
+              </div>
+            </div>
+          </div>
+
+          <form id="problemQueryForm" class="row">
+            <button id="problemMicBtn" type="button" class="mic-btn" title="语音描述练琴问题">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+            </button>
+            <input id="problemQueryInput" type="text" placeholder="例如：一强一快就赶节奏、手腕太紧重量下不去、肖邦踏板太糊、溜神错音…" />
+            <button type="submit" class="btn btn-gemini" style="flex-shrink:0;">匹配经验</button>
+          </form>
+
+          <div class="row wrap" style="gap:6px;">
+            <button type="button" class="prob-chip chip">一强一快就赶节奏</button>
+            <button type="button" class="prob-chip chip">声音发硬 / 砸琴 / 不圆润</button>
+            <button type="button" class="prob-chip chip">手腕紧 / 重量下不去</button>
+            <button type="button" class="prob-chip chip">溜神 / 糊音 / 不明确</button>
+            <button type="button" class="prob-chip chip">肖邦 / 踏板 / 句尾收不好</button>
+            <button type="button" class="prob-chip chip">读谱 / 背谱 / 慢练</button>
+          </div>
+
+          <!-- Matched Diagnostic Result -->
+          <div id="diagnosticResults" class="hidden stack-sm"></div>
+        </div>
+
+        <!-- INSIGHT LIBRARY MANAGEMENT (BROWSE / ADD / EDIT / DELETE) -->
+        <div class="card stack-md">
+          <div class="row-between wrap">
+            <div>
+              <strong style="font-size:15px;">我的练琴经验与感悟库</strong>
+              <span id="insightCountLabel" class="mono" style="font-size:12px;color:var(--ink-faint);margin-left:8px;">0 条</span>
+            </div>
+            <button id="toggleAddInsightBtn" type="button" class="btn btn-sm btn-gemini">+ 新增感悟</button>
+          </div>
+
+          <!-- Collapsible Add/Edit Form -->
+          <form id="addInsightForm" class="hidden stack-sm" style="padding:14px;border-radius:16px;background:var(--bg-subtle);border:1px solid var(--border);">
+            <div class="row-between wrap">
+              <span id="insightFormTitle" style="font-size:13px;font-weight:600;">记录一条新感悟</span>
+              <select id="newInsightCategory" style="width:auto;padding:5px 10px;font-size:12px;">
+                <option value="节奏与速度">节奏与速度</option>
+                <option value="触键与声音">触键与声音</option>
+                <option value="句法与踏板">句法与踏板</option>
+                <option value="读谱与背谱">读谱与背谱</option>
+                <option value="动作与放松">动作与放松</option>
+                <option value="心态与宏观">心态与宏观</option>
+                <option value="练琴方法">练琴方法</option>
+              </select>
+            </div>
+            <textarea id="newInsightText" rows="3" placeholder="写下今天练琴的新发现、老师指出的问题或解决方法…"></textarea>
+            <div class="row" style="justify-content:flex-end;">
+              <button id="cancelInsightBtn" type="button" class="btn btn-sm btn-ghost">取消</button>
+              <button type="submit" class="btn btn-sm btn-gemini">保存到经验库</button>
+            </div>
+          </form>
+
+          <!-- Category Filter & Search -->
+          <div class="row wrap" style="gap:6px;">
+            <button type="button" data-icat="all" class="icat-btn chip active">全部</button>
+            <button type="button" data-icat="节奏与速度" class="icat-btn chip">节奏与速度</button>
+            <button type="button" data-icat="触键与声音" class="icat-btn chip">触键与声音</button>
+            <button type="button" data-icat="句法与踏板" class="icat-btn chip">句法与踏板</button>
+            <button type="button" data-icat="动作与放松" class="icat-btn chip">动作与放松</button>
+            <button type="button" data-icat="读谱与背谱" class="icat-btn chip">读谱与背谱</button>
+            <button type="button" data-icat="心态与宏观" class="icat-btn chip">心态与宏观</button>
+            <button type="button" data-icat="练琴方法" class="icat-btn chip">练琴方法</button>
+          </div>
+
+          <div id="insightLibraryList" class="stack-sm"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: THOUGHT INBOX ==================== -->
+      <section id="tab-inbox" class="hidden stack-md">
+        <div class="row-between wrap">
+          <div>
+            <h2 style="margin:0;font-size:20px;">闪念收纳箱</h2>
+            <p style="margin:4px 0 0;font-size:13px;color:var(--ink-muted);">支持语音口述或打字暂存，专注结束后统一清理。</p>
+          </div>
+          <div class="row">
+            <button id="copyInboxBtn" type="button" class="btn btn-sm btn-ghost">复制未处理</button>
+            <button id="clearDoneInboxBtn" type="button" class="btn btn-sm btn-ghost">清理已完成</button>
+          </div>
+        </div>
+
+        <form id="inboxAddForm" class="card row" style="padding:12px;">
+          <button id="inboxMicBtn" type="button" class="mic-btn" title="语音输入闪念">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          </button>
+          <input id="inboxAddInput" type="text" placeholder="口述或写下待会再查、待会再回的念头…" />
+          <button type="submit" class="btn btn-gemini" style="flex-shrink:0;padding:10px 16px;">存入</button>
+        </form>
+
+        <div class="row" style="gap:6px;">
+          <button type="button" data-inbox-filter="all" class="inbox-filter chip active">全部</button>
+          <button type="button" data-inbox-filter="pending" class="inbox-filter chip">待处理</button>
+          <button type="button" data-inbox-filter="done" class="inbox-filter chip">已处理</button>
+        </div>
+
+        <div id="inboxList" class="stack-sm"></div>
+      </section>
+
+      <!-- ==================== TAB 4: ANALYTICS ==================== -->
+      <section id="tab-analytics" class="hidden stack-md">
+        <div class="row-between wrap">
+          <div>
+            <h2 style="margin:0;font-size:20px;">走神复盘与热力图</h2>
+            <p style="margin:4px 0 0;font-size:13px;color:var(--ink-muted);">Gemini 帮你定位高频破功时段与真实诱因。</p>
+          </div>
+          <div class="row wrap">
+            <button id="toggleSampleDataBtn" type="button" class="btn btn-sm btn-ghost">预览示例数据</button>
+            <button id="exportDataBtn" type="button" class="btn btn-sm btn-ghost">导出全部数据</button>
+            <button id="resetStatsBtn" type="button" class="btn btn-sm btn-ghost" style="color:var(--g-coral);">重置统计</button>
+          </div>
+        </div>
+
+        <div id="sampleNoticeBanner" class="hidden row-between" style="padding:10px 14px;border-radius:12px;background:rgba(245,185,89,0.14);color:var(--g-amber);font-size:12px;">
+          <span>当前正在预览模拟示例数据，你的真实记录未被覆盖。</span>
+          <button id="exitSampleBtn" type="button" style="border:none;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-weight:600;">切回真实</button>
+        </div>
+
+        <div class="kpi-4">
+          <div class="kpi-card" style="text-align:left;padding:16px;"><div style="font-size:11px;color:var(--ink-muted);">累计专注</div><div id="statTotalFocus" class="mono" style="font-size:22px;font-weight:600;margin-top:4px;">0 分钟</div></div>
+          <div class="kpi-card" style="text-align:left;padding:16px;"><div style="font-size:11px;color:var(--ink-muted);">成功击退冲动</div><div id="statResisted" class="mono" style="font-size:22px;font-weight:600;margin-top:4px;color:var(--g-mint);">0 次</div></div>
+          <div class="kpi-card" style="text-align:left;padding:16px;"><div style="font-size:11px;color:var(--ink-muted);">平均首次破功</div><div id="statAvgSlump" class="mono" style="font-size:22px;font-weight:600;margin-top:4px;">--</div></div>
+          <div class="kpi-card" style="text-align:left;padding:16px;"><div style="font-size:11px;color:var(--ink-muted);">拦截成功率</div><div id="statResistRate" class="mono" style="font-size:22px;font-weight:600;margin-top:4px;color:var(--g-violet);">--</div></div>
+        </div>
+
+        <div class="gemini-bubble">
+          <strong style="font-size:13px;">Gemini 习惯洞察</strong>
+          <p id="insightText" style="margin:6px 0 0;font-size:13px;color:var(--ink-muted);"></p>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="row-between" style="margin-bottom:12px;"><strong style="font-size:14px;">24 小时走神冲动热力图</strong><span style="font-size:11px;color:var(--ink-faint);">越亮越易手滑</span></div>
+            <div id="hourlyHeatmap" class="heatmap-grid"></div>
+          </div>
+          <div class="card">
+            <div class="row-between" style="margin-bottom:12px;"><strong style="font-size:14px;">拿手机诱因构成</strong><span style="font-size:11px;color:var(--ink-faint);">按触发次数</span></div>
+            <div id="reasonBreakdown" class="stack-sm"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:10px;"><strong style="font-size:14px;">最近拦截与回神记录</strong><span id="logCountText" class="mono" style="font-size:12px;color:var(--ink-faint);">0 条</span></div>
+          <div id="eventLogList"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- SOBER GATE MODAL -->
+  <div id="soberGateModal" class="modal-backdrop hidden">
+    <div class="modal-box stack-md">
+      <div class="row-between">
+        <span id="gateTriggerSource" class="mono" style="font-size:11px;padding:3px 10px;border-radius:999px;background:rgba(242,139,130,0.16);color:var(--g-coral);">Gemini 拦截提醒</span>
+        <span id="gateElapsedBadge" class="mono" style="font-size:12px;color:var(--ink-faint);">已专注 0 分钟</span>
+      </div>
+
+      <div style="text-align:center;" class="stack-sm">
+        <div id="gateGeminiOrb" class="gemini-orb-wrap lg alert">
+          <div class="gemini-orb-glow"></div>
+          <div class="gemini-orb-core">
+            <svg class="gemini-star" width="32" height="32" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 2C12.8 7.2 16.8 11.2 22 12C16.8 12.8 12.8 16.8 12 22C11.2 16.8 7.2 12.8 2 12C7.2 11.2 11.2 7.2 12 2Z"/></svg>
+          </div>
+        </div>
+        <div id="gateGeminiDialogue" class="gemini-bubble" style="text-align:left;"></div>
+      </div>
+
+      <div id="gateStepHold" class="stack-sm">
+        <div style="text-align:center;">
+          <div class="hold-wrap">
+            <svg width="152" height="152" viewBox="0 0 152 152" style="transform:rotate(-90deg);position:relative;z-index:2;pointer-events:none;">
+              <circle cx="76" cy="76" r="66" fill="none" stroke="var(--ring-track)" stroke-width="6"></circle>
+              <circle id="holdProgressArc" cx="76" cy="76" r="66" fill="none" stroke="url(#geminiRingGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="414.69" stroke-dashoffset="414.69"></circle>
+            </svg>
+            <button id="holdPadBtn" type="button" class="hold-pad">
+              <span id="holdPadCountdown" class="mono" style="font-size:23px;font-weight:600;color:var(--g-violet);">5.0s</span>
+              <span style="font-size:11px;color:var(--ink-muted);margin-top:2px;line-height:1.25;">长按解锁意图<br>或直接放回</span>
+            </button>
+          </div>
+          <div id="holdFeedbackText" style="font-size:12px;color:var(--ink-muted);min-height:16px;">如果真要用手机，按住圆环让我确认</div>
+        </div>
+
+        <button id="gateResistBtn" type="button" class="btn btn-mint btn-block">好，听你的，把手机放回桌面（+1 回神）</button>
+
+        <form id="gateThoughtForm" class="divider">
+          <div class="row-between" style="margin-bottom:6px;">
+            <span style="font-size:12px;color:var(--ink-muted);">怕忘事？按麦克风直接说，记完就回去练：</span>
+            <div id="gateVoiceStatus" class="hidden row" style="gap:5px;font-size:11px;color:var(--g-coral);">
+              <div class="voice-wave"><span></span><span></span><span></span><span></span></div>
+              <span>聆听中</span>
+            </div>
+          </div>
+          <div class="row">
+            <button id="gateMicBtn" type="button" class="mic-btn" title="语音输入闪念">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+            </button>
+            <input id="gateThoughtInput" type="text" placeholder="口述或输入念头，存完即闭屏…" />
+            <button type="submit" class="btn btn-sm btn-gemini" style="flex-shrink:0;padding:10px 12px;">暂存</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="gateStepIntent" class="hidden stack-sm">
+        <button type="button" data-reason="lookup" class="intent-choice btn btn-ghost btn-block" style="justify-content:space-between;text-align:left;padding:12px 14px;">
+          <div><div style="font-size:13px;font-weight:500;">查具体资料 / 听录音对比</div><div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">限时借用，末段黑白灰度提醒归还</div></div><span class="mono" style="color:var(--g-blue);">→</span>
+        </button>
+        <button type="button" data-reason="urgent" class="intent-choice btn btn-ghost btn-block" style="justify-content:space-between;text-align:left;padding:12px 14px;">
+          <div><div style="font-size:13px;font-weight:500;">回复紧急消息 / 处理通知</div><div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">限时借用，回完立刻切回</div></div><span class="mono" style="color:var(--g-blue);">→</span>
+        </button>
+        <button type="button" data-reason="stuck" class="intent-choice btn btn-ghost btn-block" style="justify-content:space-between;text-align:left;padding:12px 14px;">
+          <div><div style="font-size:13px;font-weight:500;">练卡壳了 / 脑子累了想歇会儿</div><div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">Gemini 陪你做 60 秒呼吸降温</div></div><span class="mono" style="color:var(--g-mint);">60s</span>
+        </button>
+        <button type="button" data-reason="habit" class="intent-choice btn btn-ghost btn-block" style="justify-content:space-between;text-align:left;padding:12px 14px;">
+          <div><div style="font-size:13px;font-weight:500;">纯粹无聊 / 手滑自动拿起来了</div><div style="font-size:11px;color:var(--ink-muted);margin-top:2px;">被抓到啦，现在放下就赢</div></div><span class="mono" style="color:var(--g-mint);">回神</span>
+        </button>
+
+        <div id="borrowDurationPanel" class="hidden stack-sm" style="padding:12px;border-radius:14px;background:var(--bg-subtle);border:1px solid var(--border);">
+          <div style="font-size:12px;">借用几分钟？（最后 30 秒屏幕自动褪为黑白）</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+            <button type="button" data-borrow-sec="60" class="borrow-start-btn btn btn-sm btn-gemini mono">1 分钟</button>
+            <button type="button" data-borrow-sec="120" class="borrow-start-btn btn btn-sm btn-gemini mono">2 分钟</button>
+            <button type="button" data-borrow-sec="300" class="borrow-start-btn btn btn-sm btn-gemini mono">5 分钟</button>
+          </div>
+        </div>
+        <button id="gateIntentBackBtn" type="button" class="btn btn-mint btn-block">不看了，继续专注</button>
+      </div>
+
+      <div id="gateStepRest" class="hidden stack-md" style="text-align:center;">
+        <div id="breathCueText" style="font-size:15px;color:var(--g-mint);font-weight:600;">跟着极光缓慢吸气 4 秒…</div>
+        <div style="height:132px;display:flex;align-items:center;justify-content:center;">
+          <div id="restBreathBall" style="width:94px;height:94px;border-radius:50%;background:var(--gemini-soft);border:2px solid var(--g-mint);display:flex;align-items:center;justify-content:center;transition:transform 1s ease;">
+            <span id="restCountdownText" class="mono" style="font-size:24px;font-weight:600;color:var(--g-mint);">60s</span>
+          </div>
+        </div>
+        <button id="finishRestBtn" type="button" class="btn btn-mint btn-block">脑子清爽了，回到任务</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div id="confirmResetModal" class="modal-backdrop hidden">
+    <div class="modal-box stack-md" style="max-width:340px;">
+      <h3 style="margin:0;font-size:16px;">重置本地统计记录？</h3>
+      <p style="margin:0;font-size:13px;color:var(--ink-muted);line-height:1.5;">这将清空专注时长、走神热力图与拦截日志（你的练琴感悟库和闪念箱笔记会保留）。</p>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="cancelResetBtn" type="button" class="btn btn-sm btn-ghost">取消</button>
+        <button id="confirmResetBtn" type="button" class="btn btn-sm btn-coral">确认重置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ===================== USER'S COMPLETE VERBATIM PIANO INSIGHT LIBRARY =====================
+      const DEFAULT_PIANO_INSIGHTS = [
+        { id: 'pi_1', cat: '练琴方法', text: '思考：先练熟再处理，还是同时进行？', tags: ['练熟', '处理', '同时', '方法'] },
+        { id: 'pi_2', cat: '节奏与速度', text: '切分节奏的解决：想清楚真正的重音和必要走到的音符哪个更强。', tags: ['切分', '节奏', '重音', '音符', '强弱'] },
+        { id: 'pi_3', cat: '节奏与速度', text: '节奏第一位，打节拍器。', tags: ['节奏', '节拍器', '拍点', '抢拍', '赶'] },
+        { id: 'pi_4', cat: '练琴方法', text: '用一般手状态来练琴；练琴用手一般的状态先练难点。', tags: ['手状态', '难点', '练琴', '状态'] },
+        { id: 'pi_5', cat: '心态与宏观', text: '脑子想象上台状态；动绝对专注的精神；练到 200%。', tags: ['上台', '专注', '200%', '精神', '表演', '紧张'] },
+        { id: 'pi_6', cat: '练琴方法', text: '放大，多比较，多录音，多听。', tags: ['放大', '比较', '录音', '听', '客观'] },
+        { id: 'pi_7', cat: '节奏与速度', text: '快不是目的，要有节奏点，有节奏有拍点的速度才有意义；检查音量是不是过多。', tags: ['快', '速度', '节奏点', '拍点', '音量', '赶', '糊'] },
+        { id: 'pi_8', cat: '触键与声音', text: '指尖和第一关节的抓键能力很重要：勾、抠、抓、揉。', tags: ['指尖', '第一关节', '抓键', '勾', '抠', '揉', '触键', '清晰'] },
+        { id: 'pi_9', cat: '动作与放松', text: '动作简练，为了音乐和目的、展现的气质魅力而做；不要 pump（拱），要高贵。', tags: ['动作', '简练', 'pump', '拱', '高贵', '乱动', '气质'] },
+        { id: 'pi_10', cat: '句法与踏板', text: '肖邦追随巴赫、莫扎特，所以不要想象过于浪漫、用浪漫的语汇。', tags: ['肖邦', '巴赫', '莫扎特', '浪漫', '风格', '语汇'] },
+        { id: 'pi_11', cat: '读谱与背谱', text: '练习要多在脑中，看谱子、背谱要更仔细。', tags: ['脑中', '看谱', '背谱', '仔细', '读谱', '忘谱'] },
+        { id: 'pi_12', cat: '动作与放松', text: '定位键盘要低、要快，方便重量。', tags: ['定位', '键盘', '低', '快', '重量', '错音'] },
+        { id: 'pi_13', cat: '心态与宏观', text: '位置感（主次）、结构感（弹到哪里）、内在听觉培养。', tags: ['位置感', '主次', '结构感', '内在听觉', '听觉', '整体'] },
+        { id: 'pi_14', cat: '练琴方法', text: '【如何练/弹 ①】注意力随时在线，随时准备分配给双手中任意需要注意、容易失误和溜神导致失误溜过去不清楚不明确的东西（弹什么都要明确，明确手指位置动作），随时注意所有的音、下一个音、怎么动。', tags: ['注意力', '溜神', '失误', '明确', '糊', '手指位置', '下一个音', '不清楚'] },
+        { id: 'pi_15', cat: '读谱与背谱', text: '【如何练/弹 ②】读谱要绝对仔细，不要放过任何一个表情、连线，忠实按照原谱，不放过每一个音的每一个细节的处理，不要白掉空掉。', tags: ['读谱', '表情', '连线', '原谱', '细节', '白掉', '空掉'] },
+        { id: 'pi_16', cat: '触键与声音', text: '【如何练/弹 ③】手指结实坚挺，触键都要尽量深一些，不要浅轻飘，容易为演奏留下后患，重量时刻在手上。', tags: ['手指', '结实', '触键', '深', '浅', '轻飘', '重量', '虚'] },
+        { id: 'pi_17', cat: '节奏与速度', text: '【如何练/弹 ④】不要急、赶，不抢拍子，控制不了的溜就是此时能力无法达到速度，宁可降速不混曲子；每句话说完不要太大的大喘气；不要抻太多，句尾可以有，句子中间不好；层次一定要更加鲜明（声部和曲子整体）。', tags: ['急', '赶', '抢拍', '降速', '混', '喘气', '抻', '句尾', '层次', '声部'] },
+        { id: 'pi_18', cat: '心态与宏观', text: '别乱动，别砸琴，状态投入、表演；先控制头脑和耳朵，再控制手指。', tags: ['乱动', '砸琴', '投入', '表演', '头脑', '耳朵', '手指', '发硬'] },
+        { id: 'pi_19', cat: '节奏与速度', text: '高发毛病自检：一强就涌动冒出来；一强一快就赶节奏；句尾不会收好；相同乐句关系对比太少；客观宏观很重要。', tags: ['一强', '涌动', '一快', '赶节奏', '句尾', '收不好', '乐句', '对比', '宏观'] },
+        { id: 'pi_20', cat: '句法与踏板', text: '能听清每个音；踏板不全踩到底；都是弧线和线性的音量音色变化；平静地歌唱，有时左手多一点，右手可以有小气口给右手呼吸，留空间不仅是音量情绪还可以是时间。', tags: ['踏板', '踩到底', '糊', '弧线', '线性', '歌唱', '左手', '气口', '呼吸', '空间'] },
+        { id: 'pi_21', cat: '句法与踏板', text: '节奏不要溜，重音意图、手腕运动，不要把音挤在一起，手腕放下去句子会变长一点；肖邦的踏板；重音和力量在波音前是为了连，有些在后是为了立体垂直用力。', tags: ['溜', '重音', '手腕', '挤在一起', '肖邦', '踏板', '波音', '连', '垂直用力'] },
+        { id: 'pi_22', cat: '心态与宏观', text: '练习四原则：① 发现问题立刻想出办法解决思考；② 应该弹成什么样，而不是能弹成什么样就弹成什么样；③ 节奏是音乐的命脉、音乐之始；④ 音乐的美是流动的、时间的艺术，一定要兼顾整体，最好的声音是表达该处内容的声音，不能见树不见林（声音是手段而非目的）。', tags: ['发现问题', '解决', '整体', '节奏', '流动', '声音', '手段', '目的', '见树不见林'] },
+        { id: 'pi_23', cat: '心态与宏观', text: '重要性等级：① 艺术形象（含义、内容、表情、所要表达）→ ② 时值-声音训练（实现1物质化、具象化）→ ③ 整个技术（解决艺术性任务与动作器官控制）。作曲家创作时没有没用的段落或无意义的音符，都是内心的声音，不应被练习与重复磨掉对音乐的敏感。', tags: ['艺术形象', '时值', '声音训练', '技术', '敏感', '重复', '机械', '没意思'] },
+        { id: 'pi_24', cat: '动作与放松', text: '肌肉和关节发力过多不够协调，腕子用的少；用机能弹琴过快脑子耳朵来不及反应，音乐要提前；重量不能到手指上、比较紧不放松。', tags: ['肌肉', '关节', '协调', '手腕', '腕子', '机能', '脑子', '耳朵', '重量', '紧', '放松'] },
+        { id: 'pi_25', cat: '触键与声音', text: '因为能弹得很快所以急赶，性子急只跟旋律不在意韵律拍点；更新观念慢速练琴，脑子耳朵在前；不能僵硬直接的金属声音，要厚重沉实圆润的声音；听自己和别人的都少，随心所欲不可取；提高审美，情绪不要太释放，要控制和绷住；对干净准确合理自然的追求不够，要去实验和检验。', tags: ['急赶', '慢速', '金属声', '发硬', '发干', '厚重', '沉实', '圆润', '音色', '审美', '情绪', '控制', '绷住', '干净', '准确', '实验'] }
+      ];
+
+      // ===================== STORAGE & STATE =====================
+      const STORAGE_KEY = 'snapback_gemini_piano_v3';
+      function safeLoad() { try { const r = localStorage.getItem(STORAGE_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+      function safeSave(d) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch (e) {} }
+
+      const saved = safeLoad();
+      const store = Object.assign({
+        theme: 'dark',
+        holdSeconds: 5,
+        nudgeMinute: 15,
+        tabGuard: true,
+        bgKeepAlive: true,
+        thoughts: [],
+        events: [],
+        sessions: [],
+        activeSession: null,
+        pianoInsights: DEFAULT_PIANO_INSIGHTS.slice(),
+        counters: {
+          mode: 'dual',
+          aLabel: '总遍数', aVal: 0, aTarget: 10,
+          bLabel: '连续全对', bVal: 0, bTarget: 5
+        },
+        metro: { bpm: 72, beats: 4, sub: 1, tone: 'wood' }
+      }, saved || {});
+      if (!Array.isArray(store.pianoInsights) || store.pianoInsights.length === 0) {
+        store.pianoInsights = DEFAULT_PIANO_INSIGHTS.slice();
+      }
+      if (!store.counters) {
+        store.counters = { mode: 'dual', aLabel: '总遍数', aVal: 0, aTarget: 10, bLabel: '连续全对', bVal: 0, bTarget: 5 };
+      }
+      if (!store.metro) {
+        store.metro = { bpm: 72, beats: 4, sub: 1, tone: 'wood' };
+      }
+
+      const runtime = {
+        activeTab: 'focus',
+        inboxFilter: 'all',
+        insightCatFilter: 'all',
+        editingInsightId: null,
+        showSampleAnalytics: false,
+        targetMinutes: 25,
+        focusInterval: null,
+        motionGuard: false,
+        lastMotionTrigger: 0,
+        wakeLock: null,
+        borrowEndAt: null,
+        borrowInterval: null,
+        previewGrayscale: false,
+        gateOpen: false,
+        holdStartTs: null,
+        holdRaf: null,
+        pendingReason: null,
+        restInterval: null,
+        restRemainSec: 60,
+        audioCtx: null,
+        soundMode: 'off',
+        soundVolume: 0.35,
+        ambientNode: null,
+        ambientGain: null,
+        muted: false,
+        recognition: null,
+        recordingTarget: null,
+        // Metronome lookahead engine
+        metroRunning: false,
+        metroTimerId: null,
+        metroNextNoteTime: 0,
+        metroStepIndex: 0,
+        tapTimes: [],
+        lastRandomId: null
+      };
+
+      const SAMPLE = {
+        sessions: [
+          { ts: Date.now() - 86400000, durationMin: 45, task: '专注练琴 / 攻克难点' },
+          { ts: Date.now() - 3600000 * 5, durationMin: 35, task: '慢速精读与背谱' },
+          { ts: Date.now() - 3600000 * 2, durationMin: 40, task: '深度写作 / 论文' }
+        ],
+        events: [
+          { ts: Date.now() - 3600000 * 10, hour: 10, elapsedMin: 20, trigger: '切屏拦截', outcome: 'resisted', reason: 'habit', task: '专注练琴 / 攻克难点' },
+          { ts: Date.now() - 3600000 * 6, hour: 15, elapsedMin: 16, trigger: '拿起感应', outcome: 'captured', reason: 'captured', task: '慢速精读与背谱' },
+          { ts: Date.now() - 3600000 * 5, hour: 15, elapsedMin: 18, trigger: '拿起感应', outcome: 'rested', reason: 'stuck', task: '专注练琴 / 攻克难点' },
+          { ts: Date.now() - 3600000 * 3, hour: 16, elapsedMin: 15, trigger: '主动呼叫', outcome: 'borrowed', reason: 'lookup', task: '录音对比与复盘' },
+          { ts: Date.now() - 3600000 * 1, hour: 21, elapsedMin: 19, trigger: '切屏拦截', outcome: 'resisted', reason: 'habit', task: '专注练琴 / 攻克难点' }
+        ]
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        borrowVignette: $('borrowVignette'), borrowBanner: $('borrowBanner'), borrowReasonBadge: $('borrowReasonBadge'),
+        borrowTimerText: $('borrowTimerText'), previewGrayscaleBtn: $('previewGrayscaleBtn'), returnEarlyBtn: $('returnEarlyBtn'),
+        liveActivityPillWrap: $('liveActivityPillWrap'), liveActivityPill: $('liveActivityPill'),
+        livePillTimer: $('livePillTimer'), livePillTask: $('livePillTask'),
+        navTabs: document.querySelectorAll('.nav-tab'), inboxCountBadge: $('inboxCountBadge'),
+        audioQuickBtn: $('audioQuickBtn'), audioIconOn: $('audioIconOn'), audioIconOff: $('audioIconOff'),
+        themeToggleBtn: $('themeToggleBtn'), themeIconSun: $('themeIconSun'), themeIconMoon: $('themeIconMoon'),
+        tabFocus: $('tab-focus'), tabPiano: $('tab-piano'), tabInbox: $('tab-inbox'), tabAnalytics: $('tab-analytics'),
+        deskModeBar: $('deskModeBar'), exitDeskModeBtn: $('exitDeskModeBtn'), deskModeBtn: $('deskModeBtn'),
+        deskTaskDisplay: $('deskTaskDisplay'), deskTaskText: $('deskTaskText'),
+        randomInsightTag: $('randomInsightTag'), randomInsightText: $('randomInsightText'),
+        nextRandomInsightBtn: $('nextRandomInsightBtn'), jumpToPianoCoachBtn: $('jumpToPianoCoachBtn'),
+        mainGeminiOrb: $('mainGeminiOrb'), geminiMoodTag: $('geminiMoodTag'), geminiMainSpeech: $('geminiMainSpeech'),
+        geminiQuickPings: document.querySelectorAll('.gemini-quick-ping'),
+        taskInput: $('taskInput'), presetTasks: document.querySelectorAll('.preset-task'),
+        dialProgress: $('dialProgress'), focusStatusPill: $('focusStatusPill'), timerDisplay: $('timerDisplay'),
+        elapsedSubtext: $('elapsedSubtext'), durationPicker: $('durationPicker'), durBtns: document.querySelectorAll('.dur-btn'),
+        startPauseBtn: $('startPauseBtn'), startPauseLabel: $('startPauseLabel'), finishResetBtn: $('finishResetBtn'),
+        triggerGateBtn: $('triggerGateBtn'), quickThoughtForm: $('quickThoughtForm'), quickThoughtInput: $('quickThoughtInput'),
+        mainMicBtn: $('mainMicBtn'), mainVoiceStatus: $('mainVoiceStatus'),
+        todayFocusMins: $('todayFocusMins'), todayResisted: $('todayResisted'), todayCaptured: $('todayCaptured'),
+        toggleBgKeepAlive: $('toggleBgKeepAlive'), toggleTabGuard: $('toggleTabGuard'),
+        toggleMotionGuard: $('toggleMotionGuard'), motionStatusDesc: $('motionStatusDesc'),
+        holdSecBtns: document.querySelectorAll('.hold-sec-btn'), nudgeMinuteSelect: $('nudgeMinuteSelect'),
+        soundBtns: document.querySelectorAll('.sound-btn'), soundStatusLabel: $('soundStatusLabel'),
+        volumeSlider: $('volumeSlider'), volumeLabel: $('volumeLabel'),
+        // Piano Studio: Dual Counter
+        cmodeBtns: document.querySelectorAll('.cmode-btn'), cpresetBtns: document.querySelectorAll('.cpreset-btn'),
+        countersGrid: $('countersGrid'), counterBWrap: $('counterBWrap'),
+        counterALabel: $('counterALabel'), counterATarget: $('counterATarget'), counterAHit: $('counterAHit'),
+        counterAVal: $('counterAVal'), counterASub: $('counterASub'), counterAMinus: $('counterAMinus'), counterAReset: $('counterAReset'),
+        counterBLabel: $('counterBLabel'), counterBTarget: $('counterBTarget'), counterBHit: $('counterBHit'),
+        counterBVal: $('counterBVal'), counterBSub: $('counterBSub'), counterBMinus: $('counterBMinus'), counterBReset: $('counterBReset'),
+        counterSlipBtn: $('counterSlipBtn'),
+        // Piano Studio: Metronome
+        metroToneSelect: $('metroToneSelect'), bpmMinus5: $('bpmMinus5'), bpmMinus1: $('bpmMinus1'),
+        bpmPlus1: $('bpmPlus1'), bpmPlus5: $('bpmPlus5'), bpmDisplay: $('bpmDisplay'), bpmMarking: $('bpmMarking'),
+        bpmSlider: $('bpmSlider'), beatDotsRow: $('beatDotsRow'), metroBeatsSelect: $('metroBeatsSelect'),
+        metroSubSelect: $('metroSubSelect'), metroToggleBtn: $('metroToggleBtn'), metroTapBtn: $('metroTapBtn'),
+        // Piano Studio: Insights & Diagnostic
+        problemQueryForm: $('problemQueryForm'), problemQueryInput: $('problemQueryInput'), problemMicBtn: $('problemMicBtn'),
+        probChips: document.querySelectorAll('.prob-chip'), diagnosticResults: $('diagnosticResults'),
+        insightCountLabel: $('insightCountLabel'), toggleAddInsightBtn: $('toggleAddInsightBtn'),
+        addInsightForm: $('addInsightForm'), insightFormTitle: $('insightFormTitle'),
+        newInsightCategory: $('newInsightCategory'), newInsightText: $('newInsightText'), cancelInsightBtn: $('cancelInsightBtn'),
+        icatBtns: document.querySelectorAll('.icat-btn'), insightLibraryList: $('insightLibraryList'),
+        // Inbox & Analytics
+        inboxAddForm: $('inboxAddForm'), inboxAddInput: $('inboxAddInput'), inboxMicBtn: $('inboxMicBtn'),
+        inboxFilterBtns: document.querySelectorAll('.inbox-filter'), inboxList: $('inboxList'),
+        copyInboxBtn: $('copyInboxBtn'), clearDoneInboxBtn: $('clearDoneInboxBtn'),
+        toggleSampleDataBtn: $('toggleSampleDataBtn'), sampleNoticeBanner: $('sampleNoticeBanner'), exitSampleBtn: $('exitSampleBtn'),
+        exportDataBtn: $('exportDataBtn'), resetStatsBtn: $('resetStatsBtn'),
+        statTotalFocus: $('statTotalFocus'), statResisted: $('statResisted'), statAvgSlump: $('statAvgSlump'), statResistRate: $('statResistRate'),
+        insightText: $('insightText'), hourlyHeatmap: $('hourlyHeatmap'), reasonBreakdown: $('reasonBreakdown'),
+        logCountText: $('logCountText'), eventLogList: $('eventLogList'),
+        // Sober Gate
+        soberGateModal: $('soberGateModal'), gateTriggerSource: $('gateTriggerSource'), gateElapsedBadge: $('gateElapsedBadge'),
+        gateGeminiOrb: $('gateGeminiOrb'), gateGeminiDialogue: $('gateGeminiDialogue'),
+        gateStepHold: $('gateStepHold'), gateStepIntent: $('gateStepIntent'), gateStepRest: $('gateStepRest'),
+        holdProgressArc: $('holdProgressArc'), holdPadBtn: $('holdPadBtn'), holdPadCountdown: $('holdPadCountdown'),
+        holdFeedbackText: $('holdFeedbackText'), gateResistBtn: $('gateResistBtn'),
+        gateThoughtForm: $('gateThoughtForm'), gateThoughtInput: $('gateThoughtInput'),
+        gateMicBtn: $('gateMicBtn'), gateVoiceStatus: $('gateVoiceStatus'),
+        intentChoices: document.querySelectorAll('.intent-choice'), borrowDurationPanel: $('borrowDurationPanel'),
+        borrowStartBtns: document.querySelectorAll('.borrow-start-btn'), gateIntentBackBtn: $('gateIntentBackBtn'),
+        breathCueText: $('breathCueText'), restBreathBall: $('restBreathBall'), restCountdownText: $('restCountdownText'),
+        finishRestBtn: $('finishRestBtn'), confirmResetModal: $('confirmResetModal'),
+        cancelResetBtn: $('cancelResetBtn'), confirmResetBtn: $('confirmResetBtn'), toastBox: $('toastBox')
+      };
+
+      const DIAL_C = 603.19, HOLD_C = 414.69;
+      function fmt(s) { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+      function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+      function showToast(msg) {
+        const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg;
+        els.toastBox.appendChild(d);
+        setTimeout(() => { d.style.opacity = '0'; d.style.transition = 'opacity 0.25s'; setTimeout(() => d.remove(), 260); }, 2500);
+      }
+
+      // ===================== AUDIO ENGINE =====================
+      function createSilentWavUrl() {
+        // 0.25s 8kHz 8-bit PCM silent WAV to force iOS Safari into media playback channel (bypasses hardware silent switch)
+        const numSamples = 2000;
+        const buf = new ArrayBuffer(44 + numSamples);
+        const view = new DataView(buf);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, 8000, true);
+        view.setUint32(28, 8000, true);
+        view.setUint16(32, 1, true);
+        view.setUint16(34, 8, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples, true);
+        for (let i = 0; i < numSamples; i++) view.setUint8(44 + i, 128);
+        return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+      }
+
+      function unlockSilentSwitchAudio() {
+        try {
+          if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+            navigator.audioSession.type = 'playback';
+          }
+        } catch (e) {}
+        try {
+          if (!runtime.silentBypassAudio) {
+            const a = document.createElement('audio');
+            a.setAttribute('playsinline', '');
+            a.setAttribute('webkit-playsinline', '');
+            a.loop = true;
+            a.volume = 0.01;
+            a.src = createSilentWavUrl();
+            runtime.silentBypassAudio = a;
+          }
+          if (runtime.silentBypassAudio.paused) {
+            runtime.silentBypassAudio.play().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      function ensureAudio() {
+        unlockSilentSwitchAudio();
+        if (!runtime.audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) runtime.audioCtx = new Ctx();
+        }
+        if (runtime.audioCtx && (runtime.audioCtx.state === 'suspended' || runtime.audioCtx.state === 'interrupted')) {
+          runtime.audioCtx.resume().catch(() => {});
+        }
+        return runtime.audioCtx;
+      }
+
+      function playChime(type) {
+        if (runtime.muted) return;
+        const ctx = ensureAudio(); if (!ctx) return;
+        const now = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.connect(g); g.connect(ctx.destination);
+        if (type === 'tick') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(680, now);
+          g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.start(now); osc.stop(now + 0.05);
+        } else if (type === 'gate') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(329.63, now + 0.35);
+          g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.11, now + 0.03); g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.start(now); osc.stop(now + 0.6);
+        } else if (type === 'win') {
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(523.25, now); osc.frequency.setValueAtTime(659.25, now + 0.11);
+          g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.11, now + 0.02); g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.start(now); osc.stop(now + 0.48);
+        } else {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(587.33, now);
+          g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.08, now + 0.02); g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+          osc.start(now); osc.stop(now + 0.9);
+        }
+      }
+
+      function stopAmbient() {
+        if (runtime.ambientNode) {
+          const arr = Array.isArray(runtime.ambientNode) ? runtime.ambientNode : [runtime.ambientNode];
+          arr.forEach((n) => { try { n.stop(); n.disconnect(); } catch (e) {} });
+          runtime.ambientNode = null;
+        }
+        if (runtime.ambientGain) { try { runtime.ambientGain.disconnect(); } catch (e) {} runtime.ambientGain = null; }
+      }
+
+      function startAmbient(mode) {
+        stopAmbient(); runtime.soundMode = mode;
+        const labels = { off: '已静音', brown: '暖棕噪', rain: '细雨声', drone: '极光频' };
+        els.soundStatusLabel.textContent = runtime.muted ? '全局静音' : (labels[mode] || '已静音');
+        els.soundBtns.forEach((b) => b.classList.toggle('active', b.dataset.sound === mode));
+        if (mode === 'off' || runtime.muted) return;
+        const ctx = ensureAudio(); if (!ctx) return;
+        const mg = ctx.createGain(); mg.gain.value = runtime.soundVolume * 0.25; mg.connect(ctx.destination);
+        runtime.ambientGain = mg;
+        if (mode === 'brown' || mode === 'rain') {
+          const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+          const data = buf.getChannelData(0); let last = 0;
+          for (let i = 0; i < data.length; i++) {
+            const w = Math.random() * 2 - 1;
+            data[i] = (last + (mode === 'brown' ? 0.02 : 0.08) * w) / (mode === 'brown' ? 1.02 : 1.08);
+            last = data[i]; data[i] *= mode === 'brown' ? 3.2 : 1.8;
+          }
+          const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+          const flt = ctx.createBiquadFilter(); flt.type = mode === 'brown' ? 'lowpass' : 'bandpass'; flt.frequency.value = mode === 'brown' ? 420 : 1100;
+          src.connect(flt); flt.connect(mg); src.start(); runtime.ambientNode = src;
+        } else {
+          const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain();
+          o1.frequency.value = 174; o2.frequency.value = 261.63; g2.gain.value = 0.35;
+          o1.connect(mg); o2.connect(g2); g2.connect(mg); o1.start(); o2.start(); runtime.ambientNode = [o1, o2];
+        }
+      }
+
+      // ===================== FEATURE 1: RANDOM INSIGHT & PROBLEM DIAGNOSTIC =====================
+      function showRandomInsight() {
+        const list = store.pianoInsights;
+        if (!list.length) {
+          els.randomInsightTag.textContent = '经验库为空';
+          els.randomInsightText.textContent = '去「练琴工坊」添加你的第一条练琴感悟吧。';
+          return;
+        }
+        let pool = list.filter((x) => x.id !== runtime.lastRandomId);
+        if (!pool.length) pool = list;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        runtime.lastRandomId = pick.id;
+        els.randomInsightTag.textContent = pick.cat;
+        els.randomInsightText.textContent = pick.text;
+      }
+
+      // Semantic Synonym Groups for Accurate Piano Problem Matching
+      const SYNONYM_GROUPS = [
+        ['快', '赶', '抢拍', '速度', '节奏', '拍点', '节拍器', '慢练', '慢速', '切分', '溜'],
+        ['硬', '干', '砸琴', '金属', '音色', '声音', '圆润', '厚重', '沉实', '触键', '浅', '轻飘', '抓键', '第一关节', '指尖'],
+        ['紧', '放松', '手腕', '腕子', '重量', '肌肉', '关节', '协调', 'pump', '拱', '乱动', '动作'],
+        ['溜神', '错音', '糊', '混', '不明确', '注意力', '专注', '定位', '清晰', '失误'],
+        ['肖邦', '踏板', '句尾', '呼吸', '气口', '波音', '乐句', '对比', '层次', '声部', '歌唱', '巴赫', '莫扎特'],
+        ['读谱', '背谱', '看谱', '细节', '连线', '表情', '原谱', '忘谱', '脑中'],
+        ['上台', '紧张', '宏观', '整体', '结构', '位置感', '情绪', '控制', '绷住', '录音', '听']
+      ];
+
+      function matchPianoInsights(query) {
+        const q = query.trim().toLowerCase();
+        if (!q) return [];
+        // Expand query with matched semantic group terms
+        const expandedTerms = new Set();
+        SYNONYM_GROUPS.forEach((group) => {
+          if (group.some((w) => q.includes(w.toLowerCase()))) {
+            group.forEach((w) => expandedTerms.add(w.toLowerCase()));
+          }
+        });
+        // Extract 2-char n-grams + single meaningful chars from query
+        const rawTokens = q.split(/[\s,，、/。？！?]+/).filter(Boolean);
+
+        const scored = store.pianoInsights.map((item) => {
+          let score = 0;
+          const hay = (item.text + ' ' + item.cat + ' ' + (item.tags || []).join(' ')).toLowerCase();
+
+          rawTokens.forEach((tok) => {
+            if (tok.length >= 2 && hay.includes(tok)) score += 6;
+            for (let i = 0; i < tok.length - 1; i++) {
+              const bi = tok.slice(i, i + 2);
+              if (hay.includes(bi)) score += 2.5;
+            }
+          });
+          (item.tags || []).forEach((tg) => {
+            const tgl = tg.toLowerCase();
+            if (q.includes(tgl)) score += 8;
+            else if (expandedTerms.has(tgl)) score += 3;
+          });
+          expandedTerms.forEach((et) => {
+            if (hay.includes(et)) score += 1.5;
+          });
+          return { item, score };
+        }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+
+        return scored.slice(0, 5).map((x) => x.item);
+      }
+
+      function runProblemDiagnosis(query) {
+        const q = query.trim();
+        if (!q) {
+          els.diagnosticResults.classList.add('hidden');
+          return;
+        }
+        const matches = matchPianoInsights(q);
+        els.diagnosticResults.classList.remove('hidden');
+
+        if (!matches.length) {
+          els.diagnosticResults.innerHTML = `
+            <div class="gemini-bubble">
+              你现有的经验库里暂时还没直接提到「${esc(q)}」——按你的练习四原则第一条：<strong>发现问题立刻想出办法解决思考</strong>。想出解法后，记得点下方「+ 新增感悟」把它沉淀进经验库！
+            </div>`;
+          return;
+        }
+
+        const topCats = [...new Set(matches.map((m) => m.cat))].join(' / ');
+        els.diagnosticResults.innerHTML = `
+          <div class="gemini-bubble">
+            <strong>Gemini 结合你的历史感悟（${topCats}）：</strong><br/>
+            针对「${esc(q)}」，你之前已经总结过这 <strong>${matches.length}</strong> 条直击要害的心得——先把速度降下来、脑子和耳朵跑在手指前面，立刻挑第一条做一遍实验与检验：
+          </div>
+          ${matches.map((m, idx) => `
+            <div class="card" style="padding:13px 15px;border-color:rgba(132,104,255,0.28);">
+              <div class="row-between" style="margin-bottom:5px;">
+                <span class="tag-pill">${esc(m.cat)}</span>
+                <span class="mono" style="font-size:11px;color:var(--ink-faint);">匹配 #${idx + 1}</span>
+              </div>
+              <div style="font-size:13.5px;line-height:1.6;">${esc(m.text)}</div>
+            </div>
+          `).join('')}
+        `;
+      }
+
+      function renderInsightLibrary() {
+        const filtered = runtime.insightCatFilter === 'all'
+          ? store.pianoInsights
+          : store.pianoInsights.filter((x) => x.cat === runtime.insightCatFilter);
+
+        els.insightCountLabel.textContent = `${store.pianoInsights.length} 条`;
+        if (!filtered.length) {
+          els.insightLibraryList.innerHTML = `<div style="text-align:center;padding:18px;font-size:13px;color:var(--ink-muted);">该分类下暂无感悟，点右上角「+ 新增感悟」添加。</div>`;
+          return;
+        }
+
+        els.insightLibraryList.innerHTML = filtered.map((item) => `
+          <div class="card" style="padding:13px 15px;" data-insight-id="${item.id}">
+            <div class="row-between" style="margin-bottom:6px;">
+              <span class="tag-pill">${esc(item.cat)}</span>
+              <div class="row" style="gap:8px;">
+                <button type="button" class="edit-ins" style="border:none;background:none;color:var(--g-blue);font-size:12px;cursor:pointer;">编辑</button>
+                <button type="button" class="del-ins" style="border:none;background:none;color:var(--ink-faint);font-size:12px;cursor:pointer;">删除</button>
+              </div>
+            </div>
+            <div style="font-size:13.5px;line-height:1.62;color:var(--ink);">${esc(item.text)}</div>
+          </div>
+        `).join('');
+      }
+
+      // ===================== FEATURE 2: DUAL COUNTER =====================
+      function renderCounters() {
+        const c = store.counters;
+        const isDual = c.mode === 'dual';
+        els.counterBWrap.classList.toggle('hidden', !isDual);
+        els.counterSlipBtn.classList.toggle('hidden', !isDual);
+        els.countersGrid.style.gridTemplateColumns = isDual ? '1fr 1fr' : '1fr';
+
+        els.cmodeBtns.forEach((b) => {
+          const a = b.dataset.cmode === c.mode;
+          b.style.background = a ? 'var(--bg-card)' : 'transparent';
+          b.style.color = a ? 'var(--ink)' : 'var(--ink-muted)';
+          b.style.fontWeight = a ? '600' : '400';
+        });
+
+        els.counterALabel.value = c.aLabel;
+        els.counterATarget.value = String(c.aTarget);
+        els.counterAVal.textContent = String(c.aVal);
+        els.counterASub.textContent = c.aTarget > 0
+          ? (c.aVal >= c.aTarget ? `已达成目标 ${c.aTarget}！` : `点此 +1（目标 ${c.aTarget}）`)
+          : '点此 +1';
+
+        els.counterBLabel.value = c.bLabel;
+        els.counterBTarget.value = String(c.bTarget);
+        els.counterBVal.textContent = String(c.bVal);
+        els.counterBSub.textContent = c.bTarget > 0
+          ? (c.bVal >= c.bTarget ? `连续达标 ${c.bTarget}！` : `点此 +1（目标 ${c.bTarget}）`)
+          : '点此 +1';
+      }
+
+      function hitCounter(which, delta) {
+        const c = store.counters;
+        if (which === 'a') {
+          c.aVal = Math.max(0, c.aVal + delta);
+          if (delta > 0) playChime(c.aTarget > 0 && c.aVal === c.aTarget ? 'win' : 'tick');
+          if (delta > 0 && c.aTarget > 0 && c.aVal === c.aTarget) showToast(`「${c.aLabel}」达成目标 ${c.aTarget} 遍！`);
+        } else {
+          c.bVal = Math.max(0, c.bVal + delta);
+          if (delta > 0) playChime(c.bTarget > 0 && c.bVal === c.bTarget ? 'win' : 'tick');
+          if (delta > 0 && c.bTarget > 0 && c.bVal === c.bTarget) showToast(`太稳了！「${c.bLabel}」连续达标 ${c.bTarget} 遍！`);
+        }
+        safeSave(store);
+        renderCounters();
+      }
+
+      // ===================== FEATURE 3: PRECISION LOOKAHEAD METRONOME =====================
+      function getTempoMarking(bpm) {
+        if (bpm < 50) return 'Largo / 极慢精练';
+        if (bpm < 66) return 'Lento / 慢速分解';
+        if (bpm < 78) return 'Adagio / 稳固慢练';
+        if (bpm < 104) return 'Andante / 行板';
+        if (bpm < 120) return 'Moderato / 中板';
+        if (bpm < 152) return 'Allegro / 快板';
+        if (bpm < 184) return 'Vivace / 急快';
+        return 'Presto / 极速';
+      }
+
+      function renderMetronomeUI() {
+        const m = store.metro;
+        els.bpmDisplay.textContent = String(m.bpm);
+        els.bpmSlider.value = String(m.bpm);
+        els.bpmMarking.textContent = getTempoMarking(m.bpm);
+        els.metroBeatsSelect.value = String(m.beats);
+        els.metroSubSelect.value = String(m.sub);
+        els.metroToneSelect.value = m.tone;
+        els.metroToggleBtn.textContent = runtime.metroRunning ? '■ 停止节拍器' : '▶ 开启节拍器';
+
+        const dotCount = Math.max(1, m.beats);
+        els.beatDotsRow.innerHTML = Array.from({ length: dotCount }, (_, i) =>
+          `<div class="beat-dot ${i === 0 && dotCount > 1 ? 'accent-beat' : ''}" data-bidx="${i}"></div>`
+        ).join('');
+      }
+
+      const metroBufferCache = {};
+      function getAcousticMetroBuffer(ctx, tone, kind) {
+        const key = `${tone}_${kind}_${ctx.sampleRate}`;
+        if (metroBufferCache[key]) return metroBufferCache[key];
+        const sr = ctx.sampleRate;
+        const isAccent = kind === 'accent';
+        const isSub = kind === 'sub';
+        const dur = (isAccent && (tone === 'wood' || tone === 'soft')) ? 0.17 : 0.085;
+        const len = Math.floor(sr * dur);
+        const buf = ctx.createBuffer(1, len, sr);
+        const data = buf.getChannelData(0);
+        let seed = isAccent ? 987654321 : (isSub ? 314159265 : 123456789);
+        let lp = 0, bp = 0;
+
+        for (let i = 0; i < len; i++) {
+          const t = i / sr;
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          const noise = (seed / 2147483648) - 1.0;
+          lp += 0.38 * (noise - lp);
+          bp += 0.12 * (lp - bp);
+          const woodNoise = lp - bp;
+          const attack = Math.min(1.0, t / 0.0006);
+          let s = 0;
+
+          if (tone === 'wood') {
+            const f1 = isAccent ? 920 : (isSub ? 590 : 710);
+            const f2 = isAccent ? 1860 : (isSub ? 1190 : 1440);
+            const f3 = isAccent ? 3180 : (isSub ? 2050 : 2520);
+            const envK = Math.exp(-t * 95);
+            const envB = Math.exp(-t * 48);
+            const envT = Math.exp(-t * 520);
+            const wood = (Math.sin(2 * Math.PI * f1 * t) * 0.45 + Math.sin(2 * Math.PI * f2 * t) * 0.32 + Math.sin(2 * Math.PI * f3 * t) * 0.16) * envK;
+            const body = Math.sin(2 * Math.PI * (isAccent ? 280 : 235) * t) * 0.24 * envB;
+            s = (wood + body + woodNoise * 0.65 * envT) * 0.92;
+            if (isAccent) {
+              const bellEnv = Math.exp(-t * 22);
+              s += (Math.sin(2 * Math.PI * 2637 * t) * 0.28 + Math.sin(2 * Math.PI * 5274 * t) * 0.13 + Math.sin(2 * Math.PI * 7040 * t) * 0.06) * bellEnv;
+            }
+          } else if (tone === 'click') {
+            const f1 = isAccent ? 1120 : (isSub ? 640 : 790);
+            const f2 = isAccent ? 1685 : (isSub ? 960 : 1185);
+            const f3 = isAccent ? 3090 : (isSub ? 1800 : 2280);
+            const cavity = Math.sin(2 * Math.PI * f1 * t) * 0.56 * Math.exp(-t * 58)
+              + Math.sin(2 * Math.PI * f2 * t) * 0.28 * Math.exp(-t * 110)
+              + Math.sin(2 * Math.PI * f3 * t) * 0.12 * Math.exp(-t * 110);
+            s = (cavity + woodNoise * 0.42 * Math.exp(-t * 440)) * 0.96;
+          } else {
+            const fR = isAccent ? 1480 : (isSub ? 820 : 1040);
+            const rim = (Math.sin(2 * Math.PI * fR * t) * 0.46 + Math.sin(2 * Math.PI * fR * 2.15 * t) * 0.22) * Math.exp(-t * 125);
+            s = rim + woodNoise * 0.52 * Math.exp(-t * 620);
+            if (isAccent) {
+              const cEnv = Math.exp(-t * 19);
+              s += (Math.sin(2 * Math.PI * 2093 * t) * 0.34 + Math.sin(2 * Math.PI * 4186 * t) * 0.16 + Math.sin(2 * Math.PI * 6279 * t) * 0.08) * cEnv;
+            }
+          }
+          data[i] = Math.tanh(s * attack * 1.15) * (isSub ? 0.52 : 0.92);
+        }
+        metroBufferCache[key] = buf;
+        return buf;
+      }
+
+      function recoverMetronomeAudio() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+          ctx.resume().catch(() => {});
+        }
+        if (runtime.metroRunning) {
+          if (runtime.metroNextNoteTime < ctx.currentTime - 0.15 || runtime.metroNextNoteTime > ctx.currentTime + 2.0) {
+            runtime.metroNextNoteTime = ctx.currentTime + 0.04;
+          }
+          if (!runtime.metroTimerId) {
+            runtime.metroTimerId = setInterval(metroScheduler, 25);
+          }
+        }
+      }
+
+      function scheduleMetroClick(time, stepIdx) {
+        const ctx = ensureAudio(); if (!ctx || runtime.muted) return;
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+          ctx.resume().catch(() => {});
+        }
+        const m = store.metro;
+        const isMainBeat = (stepIdx % m.sub) === 0;
+        const beatNum = Math.floor(stepIdx / m.sub) % Math.max(1, m.beats);
+        const isAccent = isMainBeat && beatNum === 0 && m.beats > 1;
+        const kind = isAccent ? 'accent' : (isMainBeat ? 'main' : 'sub');
+
+        const src = ctx.createBufferSource();
+        src.buffer = getAcousticMetroBuffer(ctx, m.tone, kind);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(isAccent ? 0.95 : (isMainBeat ? 0.78 : 0.48), time);
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(time);
+
+        if (isMainBeat) {
+          const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
+          setTimeout(() => {
+            const dots = els.beatDotsRow.querySelectorAll('.beat-dot');
+            dots.forEach((d, idx) => d.classList.toggle('lit', idx === beatNum));
+          }, delayMs);
+        }
+      }
+
+      function metroScheduler() {
+        const ctx = ensureAudio(); if (!ctx) return;
+        if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+          ctx.resume().catch(() => {});
+        }
+        const m = store.metro;
+        const secPerStep = (60.0 / m.bpm) / m.sub;
+        if (runtime.metroNextNoteTime < ctx.currentTime - 0.25) {
+          runtime.metroNextNoteTime = ctx.currentTime + 0.04;
+        }
+        while (runtime.metroNextNoteTime < ctx.currentTime + 0.12) {
+          scheduleMetroClick(runtime.metroNextNoteTime, runtime.metroStepIndex);
+          runtime.metroNextNoteTime += secPerStep;
+          runtime.metroStepIndex += 1;
+        }
+      }
+
+      async function syncMetroWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          if (runtime.metroRunning) {
+            if (!runtime.metroWakeLock) {
+              runtime.metroWakeLock = await navigator.wakeLock.request('screen');
+              runtime.metroWakeLock.addEventListener('release', () => { runtime.metroWakeLock = null; });
+            }
+          } else if (runtime.metroWakeLock) {
+            await runtime.metroWakeLock.release();
+            runtime.metroWakeLock = null;
+          }
+        } catch (e) {}
+      }
+
+      function toggleMetronome() {
+        if (runtime.metroRunning) {
+          runtime.metroRunning = false;
+          if (runtime.metroTimerId) { clearInterval(runtime.metroTimerId); runtime.metroTimerId = null; }
+          els.beatDotsRow.querySelectorAll('.beat-dot').forEach((d) => d.classList.remove('lit'));
+          els.metroToggleBtn.textContent = '▶ 开启节拍器';
+          syncMetroWakeLock();
+          return;
+        }
+        const ctx = ensureAudio(); if (!ctx) return;
+        if (ctx.state !== 'running') ctx.resume().catch(() => {});
+        runtime.metroRunning = true;
+        runtime.metroStepIndex = 0;
+        runtime.metroNextNoteTime = ctx.currentTime + 0.05;
+        runtime.metroTimerId = setInterval(metroScheduler, 25);
+        els.metroToggleBtn.textContent = '■ 停止节拍器';
+        syncMetroWakeLock();
+      }
+
+      function setBpm(val) {
+        store.metro.bpm = Math.max(30, Math.min(240, Math.round(val)));
+        safeSave(store);
+        els.bpmDisplay.textContent = String(store.metro.bpm);
+        els.bpmSlider.value = String(store.metro.bpm);
+        els.bpmMarking.textContent = getTempoMarking(store.metro.bpm);
+      }
+
+      // ===================== GEMINI COMPANION & LOCK-SCREEN TIMER =====================
+      function setGeminiMainState(mood, tag, speech) {
+        els.mainGeminiOrb.classList.remove('calm', 'alert');
+        document.body.classList.remove('state-focus', 'state-alert');
+        if (mood === 'focus') { els.mainGeminiOrb.classList.add('calm'); document.body.classList.add('state-focus'); }
+        else if (mood === 'alert') { els.mainGeminiOrb.classList.add('alert'); document.body.classList.add('state-alert'); }
+        els.geminiMoodTag.textContent = tag;
+        els.geminiMainSpeech.textContent = speech;
+      }
+
+      function buildGateDialogue(triggerSource, elapsedMin, task) {
+        if (triggerSource.includes('切出')) return `嘿，刚看到你切出去了。你已经在「${task}」上稳了 ${elapsedMin} 分钟——别让顺手点一下毁掉刚才的专注状态，深呼吸一下，咱们接着来？`;
+        if (triggerSource.includes('拿起')) return `抓到啦，手比脑子快了一步！你正在做「${task}」，要是练卡壳了就去「练琴工坊」调一下自己的经验库，别去刷短视频。`;
+        if (triggerSource.includes('破功')) return `你已经专注了 ${elapsedMin} 分钟，快到平时最容易分神的节点了。先稳住呼吸，确认一下现在是继续推进还是需要 60 秒降温？`;
+        return `先停 5 秒，我陪你把这波刷手机的冲动稳过去。你刚才正在做「${task}」，如果只是脑子闪过一个念头，直接语音告诉我记着。`;
+      }
+
+      function getElapsedSeconds() {
+        const s = store.activeSession;
+        if (!s) return 0;
+        const now = s.pausedAt ? s.pausedAt : Date.now();
+        return Math.max(0, Math.floor((now - s.startedAt - s.pausedAccumMs) / 1000));
+      }
+
+      function updateMediaSessionLockScreen(displayText) {
+        if (!store.bgKeepAlive || !('mediaSession' in navigator)) return;
+        const s = store.activeSession;
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: s ? `回神专注中 · ${displayText}` : '回神 · Gemini',
+            artist: s ? s.task : '准备就绪',
+            album: '锁屏实时活动'
+          });
+          navigator.mediaSession.playbackState = (s && !s.pausedAt) ? 'playing' : 'paused';
+          navigator.mediaSession.setActionHandler('pause', () => pauseFocus());
+          navigator.mediaSession.setActionHandler('play', () => startOrResumeFocus());
+        } catch (e) {}
+      }
+
+      function sendBgNotification(title, body) {
+        try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body }); } catch (e) {}
+      }
+
+      function updateTimerUI() {
+        const s = store.activeSession;
+        const elapsed = getElapsedSeconds();
+        const targetMins = s ? s.targetMinutes : runtime.targetMinutes;
+        let dispSec, ratio;
+        if (targetMins === 0) {
+          dispSec = elapsed; ratio = (elapsed % 3600) / 3600;
+          els.elapsedSubtext.textContent = s ? '自由正计时 · 锁屏不断线' : '自由正计时模式';
+        } else {
+          const tot = targetMins * 60;
+          dispSec = Math.max(0, tot - elapsed); ratio = Math.min(1, elapsed / tot);
+          els.elapsedSubtext.textContent = s ? `已专注 ${Math.floor(elapsed / 60)} / ${targetMins} 分钟 · 锁屏持续计时` : `目标 ${targetMins} 分钟 · 支持锁屏计时`;
+        }
+        const timeStr = fmt(dispSec);
+        els.timerDisplay.textContent = timeStr;
+        els.dialProgress.style.strokeDashoffset = String(DIAL_C * (1 - ratio));
+        els.livePillTimer.textContent = timeStr;
+        els.livePillTask.textContent = s ? s.task : (els.taskInput.value || '专注练琴');
+
+        if (s && !s.pausedAt) {
+          els.focusStatusPill.textContent = 'Gemini 守护中';
+          els.focusStatusPill.style.background = 'rgba(90,215,178,0.16)'; els.focusStatusPill.style.color = 'var(--g-mint)';
+          els.startPauseLabel.textContent = '❚❚ 暂停专注';
+          els.finishResetBtn.classList.remove('hidden'); els.liveActivityPillWrap.classList.remove('hidden');
+          updateMediaSessionLockScreen(timeStr);
+        } else if (s && s.pausedAt) {
+          els.focusStatusPill.textContent = '已暂停';
+          els.focusStatusPill.style.background = 'rgba(245,185,89,0.16)'; els.focusStatusPill.style.color = 'var(--g-amber)';
+          els.startPauseLabel.textContent = '▶ 继续专注';
+          els.finishResetBtn.classList.remove('hidden'); els.liveActivityPillWrap.classList.remove('hidden');
+          updateMediaSessionLockScreen(timeStr);
+        } else {
+          els.focusStatusPill.textContent = '准备就绪';
+          els.focusStatusPill.style.background = 'var(--bg-subtle)'; els.focusStatusPill.style.color = 'var(--ink-muted)';
+          els.startPauseLabel.textContent = '▶ 开始专注托管';
+          els.finishResetBtn.classList.add('hidden'); els.liveActivityPillWrap.classList.add('hidden');
+        }
+      }
+
+      async function reqWake() { try { if ('wakeLock' in navigator && !runtime.wakeLock) runtime.wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+      function relWake() { if (runtime.wakeLock) { try { runtime.wakeLock.release(); } catch (e) {} runtime.wakeLock = null; } }
+
+      function startOrResumeFocus() {
+        ensureAudio();
+        if ('Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission().catch(() => {}); } catch (e) {} }
+        const taskName = (els.taskInput.value || '专注练琴 / 攻克难点').trim();
+        if (!store.activeSession) {
+          store.activeSession = { startedAt: Date.now(), pausedAccumMs: 0, pausedAt: null, targetMinutes: runtime.targetMinutes, task: taskName, nudgeFired: false };
+          safeSave(store); playChime('nudge');
+          setGeminiMainState('focus', '静默守护中', `已接管「${taskName}」。锁屏黑屏也会按真实时间持续计时，放心投入吧！`);
+          showToast('专注实时活动已开启（支持锁屏继续计时）');
+        } else if (store.activeSession.pausedAt) {
+          store.activeSession.pausedAccumMs += (Date.now() - store.activeSession.pausedAt);
+          store.activeSession.pausedAt = null; safeSave(store);
+          setGeminiMainState('focus', '继续守护', `欢迎回来，继续推进「${store.activeSession.task}」。`);
+        }
+        reqWake(); ensureFocusTicker(); updateTimerUI();
+      }
+
+      function ensureFocusTicker() {
+        if (runtime.focusInterval) clearInterval(runtime.focusInterval);
+        runtime.focusInterval = setInterval(() => {
+          const s = store.activeSession;
+          if (!s || s.pausedAt || runtime.borrowEndAt) return;
+          const elapsed = getElapsedSeconds();
+          if (store.nudgeMinute > 0 && !s.nudgeFired && elapsed >= store.nudgeMinute * 60) {
+            s.nudgeFired = true; safeSave(store); playChime('nudge');
+            sendBgNotification('Gemini 专注伴侣', `你已专注 ${store.nudgeMinute} 分钟，稳住节奏别手滑。`);
+            setGeminiMainState('alert', '防破功提醒', `已经稳稳专注 ${store.nudgeMinute} 分钟了！深呼吸稳住，保持头脑和耳朵在线。`);
+            showToast(`Gemini 提醒：已专注 ${store.nudgeMinute} 分钟`);
+          }
+          if (s.targetMinutes > 0 && elapsed >= s.targetMinutes * 60) { completeFocus(true); return; }
+          updateTimerUI();
+        }, 500);
+      }
+
+      function pauseFocus() {
+        if (!store.activeSession || store.activeSession.pausedAt) return;
+        store.activeSession.pausedAt = Date.now(); safeSave(store); relWake();
+        setGeminiMainState('idle', '已暂停', '先喘口气，刚才积累的专注时间我都帮你留着。');
+        updateTimerUI();
+      }
+
+      function completeFocus(goal) {
+        if (runtime.focusInterval) { clearInterval(runtime.focusInterval); runtime.focusInterval = null; }
+        const elapsed = getElapsedSeconds(), mins = Math.max(1, Math.round(elapsed / 60));
+        const taskName = store.activeSession ? store.activeSession.task : '专注练琴';
+        if (elapsed >= 30) store.sessions.push({ ts: Date.now(), durationMin: mins, task: taskName });
+        store.activeSession = null; safeSave(store); relWake(); updateTimerUI(); renderToday(); playChime('win');
+        sendBgNotification('回神专注完成', `太棒了！完成了 ${mins} 分钟的「${taskName}」。`);
+        setGeminiMainState('focus', '圆满完成', `干得漂亮！刚刚稳稳拿下了 ${mins} 分钟的「${taskName}」。`);
+        showToast(goal ? `完整拿下 ${mins} 分钟深度专注！` : `已记录 ${mins} 分钟专注`);
+      }
+
+      // ===================== VOICE RECOGNITION (ZH-CN) =====================
+      function toggleVoiceCapture(target) {
+        const Ctor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+        if (!Ctor) { showToast('当前浏览器不支持网页语音识别，请直接打字或用原生版'); return; }
+        if (runtime.recognition && runtime.recordingTarget === target) { try { runtime.recognition.stop(); } catch (e) {} stopVoiceUI(); return; }
+        if (runtime.recognition) { try { runtime.recognition.abort(); } catch (e) {} }
+
+        const rec = new Ctor(); rec.lang = 'zh-CN'; rec.interimResults = true; rec.continuous = false;
+        runtime.recognition = rec; runtime.recordingTarget = target;
+        const map = {
+          main: [els.mainMicBtn, els.quickThoughtInput, els.mainVoiceStatus],
+          gate: [els.gateMicBtn, els.gateThoughtInput, els.gateVoiceStatus],
+          inbox: [els.inboxMicBtn, els.inboxAddInput, null],
+          problem: [els.problemMicBtn, els.problemQueryInput, null]
+        };
+        const [micBtn, inputEl, statusEl] = map[target];
+        micBtn.classList.add('recording');
+        if (statusEl) statusEl.classList.remove('hidden');
+
+        rec.onresult = (event) => {
+          let t = ''; for (let i = 0; i < event.results.length; i++) t += event.results[i][0].transcript;
+          inputEl.value = t;
+        };
+        rec.onerror = () => { stopVoiceUI(); showToast('语音识别已结束，可直接补充文字'); };
+        rec.onend = () => {
+          const val = inputEl.value.trim();
+          const wasProblem = runtime.recordingTarget === 'problem';
+          stopVoiceUI();
+          if (val && wasProblem) runProblemDiagnosis(val);
+        };
+        try { rec.start(); } catch (e) { stopVoiceUI(); showToast('无法启动麦克风'); }
+      }
+
+      function stopVoiceUI() {
+        runtime.recognition = null; runtime.recordingTarget = null;
+        [els.mainMicBtn, els.gateMicBtn, els.inboxMicBtn, els.problemMicBtn].forEach((b) => b.classList.remove('recording'));
+        els.mainVoiceStatus.classList.add('hidden'); els.gateVoiceStatus.classList.add('hidden');
+      }
+
+      // ===================== SOBER GATE, BORROW, INBOX, ANALYTICS =====================
+      function openGate(src) {
+        if (runtime.gateOpen) return;
+        runtime.gateOpen = true; playChime('gate');
+        const elapsedMin = Math.floor(getElapsedSeconds() / 60);
+        const task = store.activeSession ? store.activeSession.task : (els.taskInput.value || '专注练琴').trim();
+        els.gateTriggerSource.textContent = src || 'Gemini 拦截提醒';
+        els.gateElapsedBadge.textContent = store.activeSession ? `已专注 ${elapsedMin} 分钟` : '未开启计时';
+        els.gateGeminiDialogue.textContent = buildGateDialogue(src || '', elapsedMin, task);
+        els.gateGeminiOrb.classList.add('alert');
+        els.gateStepHold.classList.remove('hidden'); els.gateStepIntent.classList.add('hidden');
+        els.gateStepRest.classList.add('hidden'); els.borrowDurationPanel.classList.add('hidden');
+        runtime.pendingReason = null; resetHold(); els.soberGateModal.classList.remove('hidden');
+      }
+      function closeGate() { cancelHold(); if (runtime.restInterval) { clearInterval(runtime.restInterval); runtime.restInterval = null; } runtime.gateOpen = false; els.soberGateModal.classList.add('hidden'); }
+      function resetHold() { els.holdProgressArc.style.strokeDashoffset = String(HOLD_C); els.holdPadCountdown.textContent = store.holdSeconds.toFixed(1) + 's'; els.holdFeedbackText.textContent = `如果真要用手机，按住圆环 ${store.holdSeconds} 秒让我确认`; }
+      function startHold() {
+        if (!runtime.gateOpen || els.gateStepHold.classList.contains('hidden') || runtime.holdStartTs !== null) return;
+        ensureAudio(); runtime.holdStartTs = performance.now();
+        els.holdFeedbackText.textContent = '深吸一口气… 想想现在看手机是不是真的必要…';
+        function tick(now) {
+          if (runtime.holdStartTs === null) return;
+          const el = (now - runtime.holdStartTs) / 1000, t = store.holdSeconds, r = Math.min(1, el / t);
+          els.holdProgressArc.style.strokeDashoffset = String(HOLD_C * (1 - r));
+          els.holdPadCountdown.textContent = Math.max(0, t - el).toFixed(1) + 's';
+          if (r >= 1) {
+            runtime.holdStartTs = null; runtime.holdRaf = null; playChime('nudge');
+            els.gateStepHold.classList.add('hidden'); els.gateStepIntent.classList.remove('hidden');
+            els.gateGeminiDialogue.textContent = '很好，你已经从惯性里抽离出来了。告诉我这次拿手机的真实原因：'; return;
+          }
+          runtime.holdRaf = requestAnimationFrame(tick);
+        }
+        runtime.holdRaf = requestAnimationFrame(tick);
+      }
+      function cancelHold(early) {
+        if (runtime.holdRaf) { cancelAnimationFrame(runtime.holdRaf); runtime.holdRaf = null; }
+        if (runtime.holdStartTs !== null) { runtime.holdStartTs = null; resetHold(); if (early) els.holdFeedbackText.textContent = '松手了——太好了，说明其实没那么急！'; }
+      }
+      function logEvent(outcome, reason) {
+        const now = new Date();
+        store.events.push({ ts: now.getTime(), hour: now.getHours(), elapsedMin: Math.floor(getElapsedSeconds() / 60), trigger: els.gateTriggerSource.textContent || '主动呼叫', outcome, reason, task: store.activeSession ? store.activeSession.task : (els.taskInput.value || '专注练琴').trim() });
+        safeSave(store); renderToday();
+      }
+      function startRest() {
+        els.gateStepIntent.classList.add('hidden'); els.gateStepRest.classList.remove('hidden');
+        els.gateGeminiOrb.classList.remove('alert'); els.gateGeminiOrb.classList.add('calm');
+        els.gateGeminiDialogue.textContent = '练卡壳时硬撑更容易去刷短视频。跟我做完这 60 秒呼吸降温。';
+        runtime.restRemainSec = 60; updateRestUI();
+        if (runtime.restInterval) clearInterval(runtime.restInterval);
+        runtime.restInterval = setInterval(() => {
+          runtime.restRemainSec -= 1;
+          if (runtime.restRemainSec <= 0) { clearInterval(runtime.restInterval); runtime.restInterval = null; logEvent('rested', 'stuck'); playChime('win'); closeGate(); showToast('60 秒微休息完成'); return; }
+          updateRestUI();
+        }, 1000);
+      }
+      function updateRestUI() {
+        els.restCountdownText.textContent = runtime.restRemainSec + 's';
+        const p = (60 - runtime.restRemainSec) % 12;
+        els.breathCueText.textContent = p < 4 ? '跟着极光缓慢吸气 4 秒…' : p < 8 ? '轻柔屏息 4 秒…' : '彻底呼气放松 4 秒…';
+        els.restBreathBall.style.transform = p < 8 ? 'scale(1.18)' : 'scale(0.92)';
+      }
+      function startBorrow(sec, reason) {
+        logEvent('borrowed', reason); closeGate(); runtime.borrowEndAt = Date.now() + sec * 1000; runtime.previewGrayscale = false;
+        els.borrowReasonBadge.textContent = reason === 'lookup' ? '查资料/录音' : '回紧急消息';
+        els.borrowBanner.classList.remove('hidden'); updateBorrowUI();
+        if (runtime.borrowInterval) clearInterval(runtime.borrowInterval);
+        runtime.borrowInterval = setInterval(() => { if (Math.ceil((runtime.borrowEndAt - Date.now()) / 1000) <= 0) { endBorrow(false); return; } updateBorrowUI(); }, 500);
+        showToast(`已限时借用 ${Math.round(sec / 60)} 分钟`);
+      }
+      function updateBorrowUI() {
+        if (!runtime.borrowEndAt) return;
+        const remain = Math.max(0, Math.ceil((runtime.borrowEndAt - Date.now()) / 1000));
+        els.borrowTimerText.textContent = fmt(remain);
+        if (runtime.previewGrayscale) { document.body.style.filter = 'grayscale(100%)'; els.borrowVignette.classList.add('active'); }
+        else if (remain <= 30) { document.body.style.filter = `grayscale(${Math.round(((30 - remain) / 30) * 100)}%)`; els.borrowVignette.classList.add('active'); }
+        else { document.body.style.filter = 'none'; els.borrowVignette.classList.remove('active'); }
+      }
+      function endBorrow(early) {
+        if (runtime.borrowInterval) { clearInterval(runtime.borrowInterval); runtime.borrowInterval = null; }
+        runtime.borrowEndAt = null; runtime.previewGrayscale = false;
+        document.body.style.filter = 'none'; els.borrowVignette.classList.remove('active'); els.borrowBanner.classList.add('hidden');
+        if (early) { playChime('win'); showToast('提前归还，继续专注'); } else { playChime('gate'); openGate('借用时间已到 · Gemini 叫你回神'); }
+      }
+      function addThought(text, fromGate) {
+        const clean = text.trim(); if (!clean) return;
+        store.thoughts.unshift({ id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), text: clean, task: store.activeSession ? store.activeSession.task : (els.taskInput.value || '专注练琴').trim(), ts: Date.now(), done: false });
+        safeSave(store); updateBadge(); if (runtime.activeTab === 'inbox') renderInbox();
+        logEvent('captured', 'captured'); if (fromGate) { playChime('win'); closeGate(); } showToast('闪念已安全存入');
+      }
+      function updateBadge() { const c = store.thoughts.filter((t) => !t.done).length; els.inboxCountBadge.textContent = String(c); els.inboxCountBadge.classList.toggle('hidden', c === 0); }
+      function renderInbox() {
+        let arr = store.thoughts;
+        if (runtime.inboxFilter === 'pending') arr = arr.filter((t) => !t.done);
+        if (runtime.inboxFilter === 'done') arr = arr.filter((t) => t.done);
+        if (!arr.length) { els.inboxList.innerHTML = `<div class="card" style="text-align:center;color:var(--ink-muted);font-size:13px;">闪念箱很干净。</div>`; return; }
+        els.inboxList.innerHTML = arr.map((it) => {
+          const d = new Date(it.ts), t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+          return `<div class="card row-between" style="padding:13px 15px;" data-id="${it.id}">
+            <div class="row" style="flex:1;min-width:0;align-items:flex-start;">
+              <button type="button" class="tog-t" style="width:20px;height:20px;border-radius:6px;border:1px solid ${it.done ? 'var(--g-mint)' : 'var(--border-strong)'};background:${it.done ? 'var(--g-mint)' : 'transparent'};color:#0B0D13;font-weight:700;cursor:pointer;flex-shrink:0;margin-top:2px;">${it.done ? '✓' : ''}</button>
+              <div style="min-width:0;"><div style="font-size:14px;word-break:break-word;${it.done ? 'text-decoration:line-through;opacity:0.5;' : ''}">${esc(it.text)}</div><div class="mono" style="font-size:11px;color:var(--ink-faint);margin-top:3px;">${t} · ${esc(it.task)}</div></div>
+            </div>
+            <button type="button" class="del-t" style="border:none;background:none;color:var(--ink-faint);font-size:12px;cursor:pointer;flex-shrink:0;">删除</button>
+          </div>`;
+        }).join('');
+      }
+      function renderToday() {
+        const st = new Date(); st.setHours(0, 0, 0, 0); const t0 = st.getTime();
+        els.todayFocusMins.textContent = store.sessions.filter((s) => s.ts >= t0).reduce((a, b) => a + b.durationMin, 0) + 'm';
+        els.todayResisted.textContent = String(store.events.filter((e) => e.ts >= t0 && (e.outcome === 'resisted' || e.outcome === 'rested')).length);
+        els.todayCaptured.textContent = String(store.events.filter((e) => e.ts >= t0 && e.outcome === 'captured').length);
+      }
+      function renderAnalytics() {
+        const ss = runtime.showSampleAnalytics ? SAMPLE.sessions : store.sessions;
+        const ev = runtime.showSampleAnalytics ? SAMPLE.events : store.events;
+        els.sampleNoticeBanner.classList.toggle('hidden', !runtime.showSampleAnalytics);
+        els.toggleSampleDataBtn.textContent = runtime.showSampleAnalytics ? '切回真实数据' : '预览示例数据';
+        const tot = ss.reduce((a, b) => a + b.durationMin, 0);
+        const res = ev.filter((e) => e.outcome !== 'borrowed').length;
+        const slumps = ev.filter((e) => e.elapsedMin > 0).map((e) => e.elapsedMin);
+        const avg = slumps.length ? Math.round(slumps.reduce((a, b) => a + b, 0) / slumps.length) : null;
+        els.statTotalFocus.textContent = tot + ' 分钟'; els.statResisted.textContent = res + ' 次';
+        els.statAvgSlump.textContent = avg !== null ? `第 ${avg} 分钟` : '--';
+        els.statResistRate.textContent = ev.length ? Math.round((res / ev.length) * 100) + '%' : '--';
+        const hc = new Array(24).fill(0); ev.forEach((e) => { if (e.hour >= 0 && e.hour < 24) hc[e.hour]++; });
+        const mx = Math.max(1, ...hc);
+        els.hourlyHeatmap.innerHTML = hc.map((c, h) => {
+          const inten = c === 0 ? 0 : 0.24 + (c / mx) * 0.76;
+          return `<div class="heat-cell" style="background:${c === 0 ? 'var(--bg-subtle)' : `rgba(132,104,255,${inten.toFixed(2)})`};color:${inten > 0.5 ? '#fff' : 'var(--ink-muted)'};"><div class="mono" style="font-size:11px;font-weight:500;">${String(h).padStart(2, '0')}时</div><div class="mono" style="font-size:10px;opacity:0.85;">${c}</div></div>`;
+        }).join('');
+        const meta = [
+          { k: 'habit', l: '无聊 / 肌肉记忆手滑', c: 'var(--g-coral)' }, { k: 'stuck', l: '任务卡壳 / 脑力疲劳', c: 'var(--g-amber)' },
+          { k: 'captured', l: '闪念分流（怕忘事）', c: 'var(--g-mint)' }, { k: 'lookup', l: '查资料/录音', c: 'var(--g-blue)' }, { k: 'urgent', l: '回紧急消息', c: 'var(--g-violet)' }
+        ];
+        const rc = {}; ev.forEach((e) => { rc[e.reason] = (rc[e.reason] || 0) + 1; });
+        els.reasonBreakdown.innerHTML = meta.map((m) => {
+          const c = rc[m.k] || 0, p = ev.length ? Math.round((c / ev.length) * 100) : 0;
+          return `<div><div class="row-between" style="font-size:12px;"><span>${m.l}</span><span class="mono" style="color:var(--ink-muted);">${c} 次 (${p}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${m.c};"></div></div></div>`;
+        }).join('');
+        if (!ev.length) els.insightText.textContent = '开启一次专注，每当忍不住想看手机时呼叫 Gemini，系统会自动绘制你的破功规律。';
+        else {
+          let ph = 0; for (let i = 1; i < 24; i++) if (hc[i] > hc[ph]) ph = i;
+          const top = meta.slice().sort((a, b) => (rc[b.k] || 0) - (rc[a.k] || 0))[0];
+          els.insightText.textContent = `走神高发集中在 ${ph}:00 前后，${avg !== null ? `平均第 ${avg} 分钟易手滑，` : ''}主因是「${top.l}」。`;
+        }
+        els.logCountText.textContent = ev.length + ' 条';
+        const ol = { resisted: ['成功回神', 'var(--g-mint)'], captured: ['闪念分流', 'var(--g-violet)'], rested: ['微休息', 'var(--g-blue)'], borrowed: ['限时借用', 'var(--g-amber)'] };
+        els.eventLogList.innerHTML = ev.length ? ev.slice().reverse().slice(0, 15).map((e) => {
+          const d = new Date(e.ts), ts = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+          const m = ol[e.outcome] || [e.outcome, 'var(--ink-muted)'];
+          return `<div class="row-between" style="padding:10px 0;border-bottom:1px solid var(--border);font-size:12px;"><div><strong style="color:${m[1]};">${m[0]}</strong> · <span style="color:var(--ink-muted);">${esc(e.trigger)}</span></div><span class="mono" style="color:var(--ink-faint);">${ts}</span></div>`;
+        }).join('') : `<div style="text-align:center;padding:18px;font-size:12px;color:var(--ink-muted);">暂无记录</div>`;
+      }
+
+      // ===================== MOTION, VISIBILITY, TABS & ALL BINDINGS =====================
+      function onMotion(e) {
+        const s = store.activeSession;
+        if (!runtime.motionGuard || !s || s.pausedAt || runtime.borrowEndAt || runtime.gateOpen) return;
+        const a = e.accelerationIncludingGravity; if (!a) return;
+        if (Math.abs(Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2) - 9.8) > 3.2 && Date.now() - runtime.lastMotionTrigger > 4000) {
+          runtime.lastMotionTrigger = Date.now(); openGate('检测到手机被拿起');
+        }
+      }
+      async function toggleMotion() {
+        if (runtime.motionGuard) { runtime.motionGuard = false; window.removeEventListener('devicemotion', onMotion); els.toggleMotionGuard.classList.remove('on'); showToast('已关闭拿起感应'); return; }
+        if (typeof DeviceMotionEvent === 'undefined') { showToast('当前桌面设备无陀螺仪，可使用切屏拦截'); return; }
+        try {
+          if (typeof DeviceMotionEvent.requestPermission === 'function') { const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') { showToast('未获得运动传感器权限'); return; } }
+          runtime.motionGuard = true; window.addEventListener('devicemotion', onMotion); els.toggleMotionGuard.classList.add('on'); showToast('拿起感应已开启');
+        } catch (err) { showToast('当前环境不支持运动传感器'); }
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          updateTimerUI();
+          recoverMetronomeAudio();
+          syncMetroWakeLock();
+          const s = store.activeSession;
+          if (store.tabGuard && s && !s.pausedAt && !runtime.borrowEndAt && !runtime.gateOpen) openGate('检测到你刚刚切出了专注页面');
+        }
+      });
+      window.addEventListener('focus', recoverMetronomeAudio);
+      window.addEventListener('pageshow', recoverMetronomeAudio);
+      window.addEventListener('pointerdown', () => { if (runtime.metroRunning) recoverMetronomeAudio(); }, { passive: true });
+
+      function applyTheme() { const l = store.theme === 'light'; document.documentElement.classList.toggle('light', l); els.themeIconSun.classList.toggle('hidden', l); els.themeIconMoon.classList.toggle('hidden', !l); }
+      function switchTab(tab) {
+        runtime.activeTab = tab;
+        els.tabFocus.classList.toggle('hidden', tab !== 'focus');
+        els.tabPiano.classList.toggle('hidden', tab !== 'piano');
+        els.tabInbox.classList.toggle('hidden', tab !== 'inbox');
+        els.tabAnalytics.classList.toggle('hidden', tab !== 'analytics');
+        els.navTabs.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+        if (tab === 'piano') { renderCounters(); renderMetronomeUI(); renderInsightLibrary(); }
+        if (tab === 'inbox') renderInbox();
+        if (tab === 'analytics') renderAnalytics();
+      }
+      function syncGuards() {
+        els.toggleBgKeepAlive.classList.toggle('on', store.bgKeepAlive);
+        els.toggleTabGuard.classList.toggle('on', store.tabGuard);
+        els.holdSecBtns.forEach((b) => { const a = Number(b.dataset.hold) === store.holdSeconds; b.style.background = a ? 'var(--bg-card)' : 'transparent'; b.style.color = a ? 'var(--ink)' : 'var(--ink-muted)'; b.style.fontWeight = a ? '600' : '400'; });
+        els.nudgeMinuteSelect.value = String(store.nudgeMinute);
+      }
+
+      // Bindings
+      els.navTabs.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      els.liveActivityPill.addEventListener('click', () => switchTab('focus'));
+      els.nextRandomInsightBtn.addEventListener('click', showRandomInsight);
+      els.jumpToPianoCoachBtn.addEventListener('click', () => { switchTab('piano'); els.problemQueryInput.focus(); });
+      els.themeToggleBtn.addEventListener('click', () => { store.theme = store.theme === 'light' ? 'dark' : 'light'; safeSave(store); applyTheme(); });
+      els.audioQuickBtn.addEventListener('click', () => {
+        runtime.muted = !runtime.muted; els.audioIconOn.classList.toggle('hidden', runtime.muted); els.audioIconOff.classList.toggle('hidden', !runtime.muted);
+        if (runtime.muted) { stopAmbient(); els.soundStatusLabel.textContent = '全局静音'; } else startAmbient(runtime.soundMode);
+      });
+      els.geminiQuickPings.forEach((btn) => btn.addEventListener('click', () => {
+        const txt = btn.textContent.trim();
+        if (txt.includes('静不下心')) setGeminiMainState('focus', '陪你启动', '别想着一口气练 1 小时——先打着 60 速节拍器只练 2 小节难点，头脑和耳朵先上线。');
+        else if (txt.includes('打个气')) setGeminiMainState('focus', '为你蓄力', '你愿意放下手机专注打磨声音，就已经赢过 90% 的时间了。稳住，练到 200%！');
+        else openGate('即将中断专注 · 破功预警互动');
+      }));
+      els.presetTasks.forEach((b) => b.addEventListener('click', () => { els.taskInput.value = b.textContent.trim(); els.deskTaskText.textContent = els.taskInput.value; }));
+      els.durBtns.forEach((b) => b.addEventListener('click', () => { if (store.activeSession) return; runtime.targetMinutes = Number(b.dataset.mins); els.durBtns.forEach((x) => x.classList.toggle('active', x === b)); updateTimerUI(); }));
+      els.startPauseBtn.addEventListener('click', () => (!store.activeSession || store.activeSession.pausedAt) ? startOrResumeFocus() : pauseFocus());
+      els.finishResetBtn.addEventListener('click', () => completeFocus(false));
+      els.deskModeBtn.addEventListener('click', () => { els.deskTaskText.textContent = (els.taskInput.value || '专注练琴').trim(); document.body.classList.add('desk-mode'); els.deskModeBar.classList.remove('hidden'); els.deskTaskDisplay.classList.remove('hidden'); reqWake(); });
+      els.exitDeskModeBtn.addEventListener('click', () => { document.body.classList.remove('desk-mode'); els.deskModeBar.classList.add('hidden'); els.deskTaskDisplay.classList.add('hidden'); });
+      els.triggerGateBtn.addEventListener('click', () => openGate('主动呼叫 · 准备看手机'));
+      els.mainMicBtn.addEventListener('click', () => toggleVoiceCapture('main'));
+      els.gateMicBtn.addEventListener('click', () => toggleVoiceCapture('gate'));
+      els.inboxMicBtn.addEventListener('click', () => toggleVoiceCapture('inbox'));
+      els.problemMicBtn.addEventListener('click', () => toggleVoiceCapture('problem'));
+      els.quickThoughtForm.addEventListener('submit', (e) => { e.preventDefault(); addThought(els.quickThoughtInput.value, false); els.quickThoughtInput.value = ''; });
+      els.toggleBgKeepAlive.addEventListener('click', () => { store.bgKeepAlive = !store.bgKeepAlive; safeSave(store); syncGuards(); });
+      els.toggleTabGuard.addEventListener('click', () => { store.tabGuard = !store.tabGuard; safeSave(store); syncGuards(); });
+      els.toggleMotionGuard.addEventListener('click', toggleMotion);
+      els.holdSecBtns.forEach((b) => b.addEventListener('click', () => { store.holdSeconds = Number(b.dataset.hold); safeSave(store); syncGuards(); }));
+      els.nudgeMinuteSelect.addEventListener('change', () => { store.nudgeMinute = Number(els.nudgeMinuteSelect.value); safeSave(store); });
+      els.soundBtns.forEach((b) => b.addEventListener('click', () => { if (runtime.muted && b.dataset.sound !== 'off') { runtime.muted = false; els.audioIconOn.classList.remove('hidden'); els.audioIconOff.classList.add('hidden'); } startAmbient(b.dataset.sound); }));
+      els.volumeSlider.addEventListener('input', () => { const v = Number(els.volumeSlider.value); els.volumeLabel.textContent = v + '%'; runtime.soundVolume = v / 100; if (runtime.ambientGain) runtime.ambientGain.gain.value = runtime.soundVolume * 0.25; });
+
+      // Piano Studio: Dual Counter bindings
+      els.cmodeBtns.forEach((b) => b.addEventListener('click', () => { store.counters.mode = b.dataset.cmode; safeSave(store); renderCounters(); }));
+      els.cpresetBtns.forEach((b) => b.addEventListener('click', () => {
+        const p = b.dataset.cpreset; store.counters.mode = 'dual';
+        if (p === 'total_streak') { store.counters.aLabel = '总遍数'; store.counters.aTarget = 10; store.counters.bLabel = '连续全对'; store.counters.bTarget = 5; }
+        else if (p === 'hands') { store.counters.aLabel = '左手遍数'; store.counters.aTarget = 5; store.counters.bLabel = '右手遍数'; store.counters.bTarget = 5; }
+        else { store.counters.aLabel = '慢练遍数'; store.counters.aTarget = 5; store.counters.bLabel = '原速遍数'; store.counters.bTarget = 3; }
+        safeSave(store); renderCounters();
+      }));
+      els.counterALabel.addEventListener('input', () => { store.counters.aLabel = els.counterALabel.value; safeSave(store); });
+      els.counterBLabel.addEventListener('input', () => { store.counters.bLabel = els.counterBLabel.value; safeSave(store); });
+      els.counterATarget.addEventListener('change', () => { store.counters.aTarget = Number(els.counterATarget.value); safeSave(store); renderCounters(); });
+      els.counterBTarget.addEventListener('change', () => { store.counters.bTarget = Number(els.counterBTarget.value); safeSave(store); renderCounters(); });
+      els.counterAHit.addEventListener('click', () => hitCounter('a', 1));
+      els.counterAMinus.addEventListener('click', () => hitCounter('a', -1));
+      els.counterAReset.addEventListener('click', () => { store.counters.aVal = 0; safeSave(store); renderCounters(); });
+      els.counterBHit.addEventListener('click', () => hitCounter('b', 1));
+      els.counterBMinus.addEventListener('click', () => hitCounter('b', -1));
+      els.counterBReset.addEventListener('click', () => { store.counters.bVal = 0; safeSave(store); renderCounters(); });
+      els.counterSlipBtn.addEventListener('click', () => {
+        store.counters.aVal += 1; store.counters.bVal = 0; safeSave(store); renderCounters(); playChime('gate');
+        showToast('已记入总遍数 +1，连续全对归零，稳住再来！');
+      });
+
+      // Piano Studio: Metronome bindings
+      els.bpmMinus5.addEventListener('click', () => setBpm(store.metro.bpm - 5));
+      els.bpmMinus1.addEventListener('click', () => setBpm(store.metro.bpm - 1));
+      els.bpmPlus1.addEventListener('click', () => setBpm(store.metro.bpm + 1));
+      els.bpmPlus5.addEventListener('click', () => setBpm(store.metro.bpm + 5));
+      els.bpmSlider.addEventListener('input', () => setBpm(Number(els.bpmSlider.value)));
+      els.metroBeatsSelect.addEventListener('change', () => { store.metro.beats = Number(els.metroBeatsSelect.value); safeSave(store); renderMetronomeUI(); });
+      els.metroSubSelect.addEventListener('change', () => { store.metro.sub = Number(els.metroSubSelect.value); safeSave(store); });
+      els.metroToneSelect.addEventListener('change', () => { store.metro.tone = els.metroToneSelect.value; safeSave(store); });
+      els.metroToggleBtn.addEventListener('click', toggleMetronome);
+      els.metroTapBtn.addEventListener('click', () => {
+        const now = performance.now();
+        if (runtime.tapTimes.length && now - runtime.tapTimes[runtime.tapTimes.length - 1] > 2200) runtime.tapTimes = [];
+        runtime.tapTimes.push(now);
+        if (runtime.tapTimes.length > 6) runtime.tapTimes.shift();
+        if (runtime.tapTimes.length >= 2) {
+          let sum = 0; for (let i = 1; i < runtime.tapTimes.length; i++) sum += (runtime.tapTimes[i] - runtime.tapTimes[i - 1]);
+          setBpm(60000 / (sum / (runtime.tapTimes.length - 1)));
+        }
+        playChime('tick');
+      });
+
+      // Piano Studio: Diagnostic & Library CRUD bindings
+      els.problemQueryForm.addEventListener('submit', (e) => { e.preventDefault(); runProblemDiagnosis(els.problemQueryInput.value); });
+      els.probChips.forEach((b) => b.addEventListener('click', () => { els.problemQueryInput.value = b.textContent.trim(); runProblemDiagnosis(els.problemQueryInput.value); }));
+      els.toggleAddInsightBtn.addEventListener('click', () => {
+        runtime.editingInsightId = null; els.insightFormTitle.textContent = '记录一条新感悟';
+        els.newInsightText.value = ''; els.addInsightForm.classList.toggle('hidden');
+      });
+      els.cancelInsightBtn.addEventListener('click', () => { runtime.editingInsightId = null; els.addInsightForm.classList.add('hidden'); });
+      els.addInsightForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const txt = els.newInsightText.value.trim(), cat = els.newInsightCategory.value;
+        if (!txt) return;
+        if (runtime.editingInsightId) {
+          const it = store.pianoInsights.find((x) => x.id === runtime.editingInsightId);
+          if (it) { it.text = txt; it.cat = cat; }
+          showToast('已更新这条练琴感悟');
+        } else {
+          store.pianoInsights.unshift({ id: 'pi_' + Date.now(), cat, text: txt, tags: [cat] });
+          showToast('新感悟已存入经验库');
+        }
+        runtime.editingInsightId = null; els.addInsightForm.classList.add('hidden');
+        safeSave(store); renderInsightLibrary(); showRandomInsight();
+      });
+      els.icatBtns.forEach((b) => b.addEventListener('click', () => {
+        runtime.insightCatFilter = b.dataset.icat;
+        els.icatBtns.forEach((x) => x.classList.toggle('active', x === b));
+        renderInsightLibrary();
+      }));
+      els.insightLibraryList.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-insight-id]'); if (!card) return;
+        const id = card.dataset.insightId;
+        if (e.target.closest('.edit-ins')) {
+          const it = store.pianoInsights.find((x) => x.id === id); if (!it) return;
+          runtime.editingInsightId = id; els.insightFormTitle.textContent = '编辑感悟';
+          els.newInsightCategory.value = it.cat; els.newInsightText.value = it.text;
+          els.addInsightForm.classList.remove('hidden'); els.newInsightText.focus();
+        } else if (e.target.closest('.del-ins')) {
+          store.pianoInsights = store.pianoInsights.filter((x) => x.id !== id);
+          safeSave(store); renderInsightLibrary(); showRandomInsight(); showToast('已删除该条感悟');
+        }
+      });
+
+      // Sober Gate, Inbox & Analytics bindings
+      els.holdPadBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); startHold(); });
+      window.addEventListener('pointerup', () => cancelHold(true));
+      window.addEventListener('pointercancel', () => cancelHold(true));
+      els.gateResistBtn.addEventListener('click', () => { logEvent('resisted', 'habit'); playChime('win'); closeGate(); setGeminiMainState('focus', '成功回神', '克制住啦！把注意力收回到指尖和耳朵上。'); showToast('成功回神 +1！'); });
+      els.gateThoughtForm.addEventListener('submit', (e) => { e.preventDefault(); if (!els.gateThoughtInput.value.trim()) return; addThought(els.gateThoughtInput.value, true); els.gateThoughtInput.value = ''; });
+      els.intentChoices.forEach((b) => b.addEventListener('click', () => {
+        const r = b.dataset.reason; runtime.pendingReason = r;
+        if (r === 'lookup' || r === 'urgent') els.borrowDurationPanel.classList.remove('hidden');
+        else if (r === 'stuck') { els.borrowDurationPanel.classList.add('hidden'); startRest(); }
+        else { logEvent('resisted', 'habit'); playChime('win'); closeGate(); showToast('察觉即胜利！'); }
+      }));
+      els.borrowStartBtns.forEach((b) => b.addEventListener('click', () => startBorrow(Number(b.dataset.borrowSec), runtime.pendingReason || 'lookup')));
+      els.gateIntentBackBtn.addEventListener('click', () => { logEvent('resisted', runtime.pendingReason || 'habit'); playChime('win'); closeGate(); });
+      els.finishRestBtn.addEventListener('click', () => { logEvent('rested', 'stuck'); playChime('win'); closeGate(); });
+      els.previewGrayscaleBtn.addEventListener('click', () => { runtime.previewGrayscale = !runtime.previewGrayscale; els.previewGrayscaleBtn.textContent = runtime.previewGrayscale ? '恢复彩色' : '体验灰度降温'; updateBorrowUI(); });
+      els.returnEarlyBtn.addEventListener('click', () => endBorrow(true));
+      els.inboxAddForm.addEventListener('submit', (e) => { e.preventDefault(); addThought(els.inboxAddInput.value, false); els.inboxAddInput.value = ''; });
+      els.inboxFilterBtns.forEach((b) => b.addEventListener('click', () => { runtime.inboxFilter = b.dataset.inboxFilter; els.inboxFilterBtns.forEach((x) => x.classList.toggle('active', x === b)); renderInbox(); }));
+      els.inboxList.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-id]'); if (!card) return; const id = card.dataset.id;
+        if (e.target.closest('.tog-t')) { const it = store.thoughts.find((x) => x.id === id); if (it) { it.done = !it.done; safeSave(store); updateBadge(); renderInbox(); } }
+        else if (e.target.closest('.del-t')) { store.thoughts = store.thoughts.filter((x) => x.id !== id); safeSave(store); updateBadge(); renderInbox(); }
+      });
+      els.copyInboxBtn.addEventListener('click', () => {
+        const txt = store.thoughts.filter((t) => !t.done).map((t, i) => `${i + 1}. ${t.text}`).join('\n');
+        if (!txt) { showToast('没有待处理闪念'); return; }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast('已复制')).catch(() => {});
+      });
+      els.clearDoneInboxBtn.addEventListener('click', () => { store.thoughts = store.thoughts.filter((t) => !t.done); safeSave(store); renderInbox(); showToast('已清理完成项'); });
+      els.toggleSampleDataBtn.addEventListener('click', () => { runtime.showSampleAnalytics = !runtime.showSampleAnalytics; renderAnalytics(); });
+      els.exitSampleBtn.addEventListener('click', () => { runtime.showSampleAnalytics = false; renderAnalytics(); });
+      els.exportDataBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+        const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'snapback_piano_backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+      });
+      els.resetStatsBtn.addEventListener('click', () => els.confirmResetModal.classList.remove('hidden'));
+      els.cancelResetBtn.addEventListener('click', () => els.confirmResetModal.classList.add('hidden'));
+      els.confirmResetBtn.addEventListener('click', () => { store.events = []; store.sessions = []; safeSave(store); els.confirmResetModal.classList.add('hidden'); renderToday(); renderAnalytics(); showToast('已重置统计'); });
+
+      // ===================== INIT =====================
+      applyTheme();
+      syncGuards();
+      showRandomInsight();
+      if (store.activeSession && !store.activeSession.pausedAt) ensureFocusTicker();
+      updateTimerUI();
+      updateBadge();
+      renderToday();
+      switchTab('focus');
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (err) {
+          console.warn('Service Worker registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
